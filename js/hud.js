@@ -7,6 +7,8 @@ import { G } from './sim.js';
 import { S } from './missions.js';
 import { GUNS } from './guns.js';
 import { radio } from './audio.js';
+import { V as MAL } from './garaj.js';
+import { yakinKurs } from './serbest.js';
 const $ = i => document.getElementById(i), K = .2; let MX, MZ, MW, MH, W, H;
 let map, mm, big, dist = '', last = {};
 const set = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
@@ -30,10 +32,10 @@ const hat = (g, r, c, w) => { g.lineJoin = g.lineCap = 'round'; g.beginPath(); r
 const tarif = (g, w) => { const t = yol.hedef || S.target; if (t) hat(g, cizgi(G.player, t), yol.hedef ? MOR : '#ffc64a', w); };
 let bk = 1; function blip(g, x, y, c, l, r = 8) { r *= bk; g.fillStyle = '#10272c'; g.beginPath(); g.arc(x, y, r + 2, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); if (l) { g.fillStyle = '#10272c'; g.font = '800 ' + r * 1.45 + 'px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l, x, y + 1); } }
 function blips(g, pt, edge) {
-  const sp = world.spots; for (const [k, l] of [['boya1', 'B'], ['boya2', 'B'], ['hastane', '+'], ['karakol', 'P'], ['av', 'A']]) { const p = pt(sp[k].x, sp[k].z); if (!edge || p[2]) blip(g, p[0], p[1], '#8fd6dc', l, 7); }
+  const sp = world.spots; for (const [k, l] of [['boya1', 'B'], ['boya2', 'B'], ['hastane', '+'], ['karakol', 'P'], ['av', 'A'], ['galeri', 'G'], ['terzi', 'T'], ['ev1', 'E'], ['ev2', 'E'], ['ev3', 'E']]) { const p = pt(sp[k].x, sp[k].z); if (!edge || p[2]) blip(g, p[0], p[1], l === 'E' && MAL.evler.includes(k) ? '#ffc64a' : '#8fd6dc', l, 7); } if (MAL.dis && MAL.dis.c !== G.player.car) { const p = pt(MAL.dis.c.x, MAL.dis.c.z); if (!edge || p[2]) blip(g, p[0], p[1], '#ffffff', '', 6); } if (edge) for (const k of yakinKurs(140)) { const p = pt(k.x, k.z); if (p[2]) blip(g, p[0], p[1], '#ffb02e', '', 5); }
   for (const c of G.cars) if (c.driver === 'cop' && !c.dead) { const p = pt(c.x, c.z); if (!edge || p[2]) blip(g, p[0], p[1], Math.floor(G.time * 4) % 2 ? '#ff4b3a' : '#3f7bff', '', 5); } for (const c of G.cops) { const p = pt(c.x, c.z); if (p[2]) blip(g, p[0], p[1], '#3f7bff', '', 3); }
   for (const h of G.peds) if (h.hay && !h.bitti) { const p = pt(h.x, h.z); if (p[2]) blip(g, p[0], p[1], '#ff4b3a', '', 4); } for (const c of G.cars) if (c.dusman && !c.dead) { const p = pt(c.x, c.z); if (!edge || p[2]) blip(g, p[0], p[1], '#ff4b3a', '', 6); }
-  for (const b of S.blips) { const p = pt(b.x, b.z, 1); blip(g, p[0], p[1], '#ff7d5e', b.l, 9); } if (S.target) { const p = pt(S.target.x, S.target.z, 1); blip(g, p[0], p[1], '#ffc64a', '', 7); } if (yol.hedef && edge && !g.canvas.id.startsWith('big')) { const p = pt(yol.hedef.x, yol.hedef.z, 1); blip(g, p[0], p[1], MOR, '', 8); }
+  for (const b of S.blips) { const p = pt(b.x, b.z, !b.m.yan); if (!b.m.yan || !edge || p[2]) blip(g, p[0], p[1], b.m.yan ? '#7ddc6a' : '#ff7d5e', b.l, b.m.yan ? 8 : 9); } if (S.target) { const p = pt(S.target.x, S.target.z, 1); blip(g, p[0], p[1], '#ffc64a', '', 7); } if (yol.hedef && edge && !g.canvas.id.startsWith('big')) { const p = pt(yol.hedef.x, yol.hedef.z, 1); blip(g, p[0], p[1], MOR, '', 8); }
 }
 const arrow = (g, x, y, a, s) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#fff'; g.strokeStyle = '#10272c'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -s); g.lineTo(s * .72, s * .8); g.lineTo(0, s * .4); g.lineTo(-s * .72, s * .8); g.closePath(); g.fill(); g.stroke(); g.restore(); };
 export function drawMini(yaw) {
@@ -103,7 +105,7 @@ export function step(dt, hint) {
   const hp = Math.round(P.hp); if (last.hp !== hp) { last.hp = hp; $('hp').style.width = hp + '%'; $('hp').style.background = hp < 30 ? '#ff4b3a' : ''; } const c = P.car, chp = c ? Math.round(c.hp) : -1; if (last.chp !== chp) { last.chp = chp; $('chpw').hidden = !c; if (c) $('chp').style.width = chp + '%'; }
   if (mk > 0 && (mk -= dt) <= 0) $('mark').hidden = true; const gn = P.gun && P.guns[P.gun]; show('gun', !!gn); if (gn) { set('gn', GUNS[P.gun].n); set('gm', P.rel > 0 ? 'Dolduruluyor' : gn.mag + ' / ' + gn.res); } show('xh', !!gn && !P.dead); const xs = P.aiming ? '' : 'wide'; if (last.xs !== xs) { last.xs = xs; $('xh').className = xs; }
   show('speedo', !!c); if (c) { set('kmh', String(Math.round(c.speed * 3.6))); set('rad', radio.names[radio.i]); }
-  show('obj', !!S.objective); if (S.objective) set('objt', S.objective); const tm = S.timer != null; show('timer', tm); if (tm) { const q = Math.max(0, S.timer); set('timer', Math.floor(q / 60) + ':' + String(Math.floor(q % 60)).padStart(2, '0')); $('timer').classList.toggle('low', q < 12); } show('extra', !!S.extra); if (S.extra) { set('exl', S.extra.label); $('exv').style.width = clamp(S.extra.v) * 100 + '%'; }
+  show('obj', !!S.objective); if (S.objective) set('objt', S.objective); const tm = S.timer != null; show('timer', tm); if (tm) { const q = Math.max(0, S.timer); set('timer', Math.floor(q / 60) + ':' + String(Math.floor(q % 60)).padStart(2, '0')); $('timer').classList.toggle('low', q < 12 && !S.krono); } show('extra', !!S.extra); if (S.extra) { set('exl', S.extra.label); $('exv').style.width = clamp(S.extra.v) * 100 + '%'; }
   show('say', !!S.say); if (S.say) { set('who', S.say.who); set('line', S.say.text); } show('hint', !!hint); if (hint) set('hint', hint);
   const d = district(P.x, P.z); if (d !== dist) { dist = d; $('area').textContent = d; $('area').hidden = false; dt_ = 3.5; } if (S.target) { const q = hyp(S.target.x - P.x, S.target.z - P.z); set('dist', q > 950 ? (q / 1000).toFixed(1) + ' km' : Math.round(q / 5) * 5 + ' m'); } else set('dist', '');
 }

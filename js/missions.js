@@ -2,10 +2,11 @@
 import { KAR, kar } from './kis.js';
 import { T, clamp, hyp, PI, pick, angDiff } from './util.js';
 import { world, ground, hit } from './world.js';
-import { E, N, at, lanes, endOf, cls, route as way } from './harita.js';
+import { N, at, lanes, endOf, cls, inMap, edgesNear, route as way } from './harita.js';
 import { OUTFIT } from './models.js';
 import { yol } from './yol.js';
 import { defter } from './defter.js';
+import { serbest } from './serbest.js';
 import { G, Car, navDrive, pickToward, pickRandom, spawnPed, setStars, ease, puff } from './sim.js';
 
 class Fail extends Error { }
@@ -82,6 +83,8 @@ export const LIST = [
   } },
   ...defter({ G, S, P, dist, keep, fail, say, talk, reach, guard, enterCar, lose, putCar, by, park, road, karPay, kacak, ease, zemin: ground, get ui() { return ui; }, gizle: k => { npcs[k]?.remove(); delete npcs[k]; } }),
 ];
+// yan işler: yarış, dolmuş hattı, paket işi; istendiği kadar yapılır, hikâyeyi etkilemez
+export const YAN = serbest({ S, P, dist, keep, fail, say, talk, reach, guard, enterCar, putCar, by, park, road, karPay, curb, get ui() { return ui; } });
 function bagMesh(x, z) { const o = new T.Mesh(new T.BoxGeometry(.75, .4, .4), kar(new T.MeshStandardMaterial({ color: '#7a4a2a', emissive: '#e8a72c', emissiveIntensity: .35 }), 1)); o.position.set(x, ground(x, z) + .5, z); G.scene.add(o); return { x, z, remove() { G.scene.remove(o); } }; }
 
 export const skip = () => { if (S.say && !S.say.t) ui.skip = true; };
@@ -95,41 +98,43 @@ export function yerles() { for (const k in VEREN) { const L = LIST.filter(m => m
 export const YOL_PARASI = 100;
 export function oner(m) { const s = world.spots[m.at]; S.git = dist(s) > 1200 ? { x: P().x, z: P().z, to: s, yer: m.yer } : null; }
 export function start(m) {
-  if (S.active) return; stopTaxi(); S.git = null; if (yol.hedef?.oto) yol.hedef = null; S.active = m; S.extra = null; S.timer = null; ui.bonus = 0; S.gen = m.run(); setStars(0); ui.banner(m.name, 'Görev', 'go'); G.emit('mission', m);
+  if (S.active) return; stopTaxi(); S.git = null; if (yol.hedef?.oto) yol.hedef = null; S.active = m; S.extra = null; S.timer = null; ui.bonus = 0; S.gen = m.run(); setStars(0); S.krono = false; S.sonuc = ''; ui.banner(m.name, m.yan ? m.by : 'Görev', 'go'); G.emit('mission', m);
 }
-function clean() { G.noCops = G.calm = false; G.maxStars = 0; S.active = S.gen = null; S.objective = ''; S.target = S.next = null; S.timer = null; S.extra = null; if (S.say && !S.say.t) S.say = null; for (const o of temp) { if (o instanceof Car) { o.keep = false; o.lock = o.dusman = false; o.ai = null; o.god = false; if (o !== P().car && o.driver) o.driver = 'npc'; } else if (o.birak) o.birak(); else o.remove?.(); } temp = []; yerles(); }
-export function abort(why) { if (S.active) { const m = S.active; clean(); S.failed = m; S.failT = G.time; ui.banner('Görev başarısız', why, 'bad'); } stopTaxi(); }
+function clean() { G.noCops = G.calm = false; G.maxStars = 0; S.active = S.gen = null; S.krono = false; S.objective = ''; S.target = S.next = null; S.timer = null; S.extra = null; if (S.say && !S.say.t) S.say = null; for (const o of temp) { if (o instanceof Car) { o.keep = false; o.lock = o.dusman = false; o.ai = null; o.god = false; if (o !== P().car && o.driver) o.driver = 'npc'; } else if (o.birak) o.birak(); else o.remove?.(); } temp = []; yerles(); }
+export function abort(why) { if (S.active) { const m = S.active; clean(); S.failed = m; S.failT = G.time; ui.banner(m.yan ? 'Olmadı' : 'Görev başarısız', why, 'bad'); } stopTaxi(); }
 
 /* taksi işi */
 function stopTaxi(msg) { if (!S.fare) return; S.fare.ped?.remove(); S.fare = null; if (!S.active) { S.objective = ''; S.target = null; S.timer = null; } if (msg) ui.toast(msg); }
 export function toggleTaxi() { const c = P().car; if (S.fare) return stopTaxi('Taksi mesaisi bitti'); if (S.active || c?.type !== 'taxi') return; S.fare = { st: 0, n: 0 }; }
 function curb(r0, r1) {
-  for (let k = 0; k < 160; k++) { const e = pick(E); if (e.c === 'service' || e.L < 50 || e.w < 3.5) continue; const d = e.o || Math.random() < .5 ? 1 : -1, t = e.L * (.3 + Math.random() * .4), q = at(e, d, t), l = lanes(e, d), o = l[l.length - 1], x = q.x - q.dz * o, z = q.z + q.dx * o, D = hyp(x - P().x, z - P().z), w = e.w + 1.3, px = q.x - q.dz * w, pz = q.z + q.dx * w; if (D > r0 && D < r1 && cls(px, pz) !== 0 && !hit(px, pz, .4) && x > 20 && z > 20) return { x, z, px, pz }; }
+  const A = edgesNear(P().x, P().z, r1).filter(e => e.c !== 'service' && !e.k && e.L >= 50 && e.w >= 3.5);
+  for (let k = 0; k < 160 && A.length; k++) { const e = pick(A), d = e.o || Math.random() < .5 ? 1 : -1, t = e.L * (.3 + Math.random() * .4), q = at(e, d, t), l = lanes(e, d), o = l[l.length - 1], x = q.x - q.dz * o, z = q.z + q.dx * o, D = hyp(x - P().x, z - P().z), w = e.w + 1.3, px = q.x - q.dz * w, pz = q.z + q.dx * w; if (D > r0 && D < r1 && cls(px, pz) !== 0 && !hit(px, pz, .4) && inMap(px, pz, 6)) return { x, z, px, pz }; }
   const s = world.spots.kafe, [px, pz] = by(s, 0, s.gap + 1.2); return { x: s.x, z: s.z, px, pz };
 }
 function taxi(dt) {
   const f = S.fare, c = P().car; if (c?.type !== 'taxi') return stopTaxi('Taksi mesaisi bitti');
   if (f.st === 0) { f.p = curb(50, 170); f.ped = spawnPed(f.p.px, f.p.pz, null, true); f.st = 1; } if (f.st === 1) { S.objective = 'Yolcuyu al'; S.target = f.p; if (dist(f.p) < 7 && c.speed < 2) { f.ped.remove(); f.ped = null; f.to = curb(180, 480); f.len = road(f.p, f.to); S.timer = (18 + f.len / 9) * karPay(); f.st = 2; G.sfx('door', c); talk('Yolcu', pick(['Acelem var, treni kaçıracağım!', 'Bas gaza kaptan!', 'Sıhhiye tarafından gitmeyelim, tıkalı.', 'Taksimetreyi açtın değil mi?'])); } }
-  else if (f.st === 2) { S.objective = 'Yolcuyu adresine götür'; S.target = f.to; S.timer -= dt; if (S.timer <= 0) { S.timer = null; f.st = 0; talk('Yolcu', 'Çok geç kaldım! Para mara yok.'); } else if (dist(f.to) < 7 && c.speed < 2) { const pay = Math.round((60 + f.len * .35 + S.timer * 4) / 5) * 5; G.money += pay; f.n++; G.sfx('cash'); ui.toast(`Yolculuk ${f.n}: +₺${pay}`); S.timer = null; f.st = 0; G.emit('save'); } }
+  else if (f.st === 2) { S.objective = 'Yolcuyu adresine götür'; S.target = f.to; S.timer -= dt; if (S.timer <= 0) { S.timer = null; f.st = 0; talk('Yolcu', 'Çok geç kaldım! Para mara yok.'); } else if (dist(f.to) < 7 && c.speed < 2) { const pay = Math.round((60 + f.len * .35 + S.timer * 4) / 5) * 5; G.money += pay; f.n++; G.sfx('cash'); ui.toast(`Yolculuk ${f.n}: +₺${pay}`); G.emit('taksi'); S.timer = null; f.st = 0; G.emit('save'); } }
 }
 
 export function init(hooks) {
   ui = hooks; const g = new T.CylinderGeometry(1, 1, 1, 40, 1, true); g.translate(0, .5, 0); const tx = document.createElement('canvas'); tx.width = 4; tx.height = 64; const c = tx.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = gr; c.fillRect(0, 0, 4, 64);
-  const mk = col => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: new T.CanvasTexture(tx), color: col, transparent: true, opacity: .75, side: T.DoubleSide, depthWrite: false, fog: false })); m.visible = false; G.scene.add(m); return m; }; beacon = { t: mk('#ffc64a'), o: LIST.map(() => mk('#ff7d5e')), b: ['boya1', 'boya2', 'av'].map(k => { const m = mk(k === 'av' ? '#8fc46a' : '#59c7d1'); const s = world.spots[k]; m.position.set(s.x, ground(s.x, s.z), s.z); k === 'av' ? m.scale.set(2, 1.1, 2) : m.scale.set(4, 1.6, 4); m.visible = true; return m; }) };
+  const mk = col => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: new T.CanvasTexture(tx), color: col, transparent: true, opacity: .75, side: T.DoubleSide, depthWrite: false, fog: false })); m.visible = false; G.scene.add(m); return m; }; beacon = { t: mk('#ffc64a'), o: LIST.map(() => mk('#ff7d5e')), y: YAN.map(() => mk('#7ddc6a')), b: ['boya1', 'boya2', 'av', 'galeri', 'terzi', 'ev1', 'ev2', 'ev3'].map(k => { const m = mk(k === 'av' ? '#8fc46a' : /^boya/.test(k) ? '#59c7d1' : '#7fb2ff'); const s = world.spots[k]; m.position.set(s.x, ground(s.x, s.z), s.z); k === 'av' || k === 'terzi' ? m.scale.set(2, 1.1, 2) : m.scale.set(4, 1.6, 4); m.visible = true; return m; }) };
   yerles();
   G.on('wasted', () => abort('Hastaneye kaldırıldın')); G.on('busted', () => abort('Yakalandın'));
 }
 // görev ilk kez bitince: sırada ne var
 function sonra(m) {
-  const k = m.seri || 1, n = next(k); let t = ''; if (!next(1) && !next(2)) t = 'İki hikâye de bitti. Şehir senin: görevleri tekrar oynayabilir, taksicilik yapabilirsin.'; else if (!n) t = k === 1 ? 'Bu hikâye bitti. Nazlı’nın işi haritadaki öbür turuncu işarette sürüyor.' : 'Defter kapandı. Rıza’nın ve Selin’in işleri Kızılay’da sürüyor.'; else if (m.id === 'm1') { t = 'Yeni hikâye: Ulus’ta Nazlı seni arıyor (haritada N). Rıza da tamirhanede bekliyor.'; oner(next(2)); } else if (k === 2) { t = `Sıradaki görev: ${n.yer}, ${n.by} (haritada ${n.by[0]})`; oner(n); if (!yol.hedef && S.git) yol.hedef = { x: S.git.to.x, z: S.git.to.z, oto: true }; }
+  const k = m.seri || 1, n = next(k); let t = ''; if (!next(1) && !next(2)) t = 'İki hikâye de bitti. Şehir senin: yeşil işaretlerde yarış, dolmuş ve paket işi var.'; else if (!n) t = k === 1 ? 'Bu hikâye bitti. Nazlı’nın işi haritadaki öbür turuncu işarette sürüyor.' : 'Defter kapandı. Rıza’nın ve Selin’in işleri Kızılay’da sürüyor.'; else if (m.id === 'm1') { t = 'Yeni hikâye: Ulus’ta Nazlı seni arıyor (haritada N). Rıza da tamirhanede bekliyor.'; oner(next(2)); } else if (k === 2) { t = `Sıradaki görev: ${n.yer}, ${n.by} (haritada ${n.by[0]})`; oner(n); if (!yol.hedef && S.git) yol.hedef = { x: S.git.to.x, z: S.git.to.z, oto: true }; }
   if (t) setTimeout(() => ui.toast(t, 9), 4500);
 }
 export function step(dt) {
   if (S.say?.t) { S.say.t -= dt; if (S.say.t <= 0) S.say = null; }
-  if (S.gen) { try { const r = S.gen.next(); if (r.done) { const m = S.active, first = !S.done.has(m.id), pay = m.pay + (ui.bonus || 0); clean(); S.done.add(m.id); yerles(); S.failed = null; G.money += pay; ui.banner('Görev tamamlandı', `+₺${pay.toLocaleString('tr-TR')}`, 'win'); G.sfx('win'); G.emit('save'); if (first) sonra(m); } } catch (e) { if (!(e instanceof Fail)) { console.error(e); abort('Beklenmeyen hata'); } else abort(e.message); } } else if (S.fare) taxi(dt);
+  if (S.gen) { try { const r = S.gen.next(); if (r.done) { const m = S.active, first = !m.yan && !S.done.has(m.id), pay = (m.pay || 0) + (ui.bonus || 0), para = `+₺${pay.toLocaleString('tr-TR')}`; clean(); if (!m.yan) { S.done.add(m.id); yerles(); } S.failed = null; G.money += pay; ui.banner(m.yan ? S.sonuc : 'Görev tamamlandı', para, 'win'); G.sfx('win'); G.emit('save'); if (first) sonra(m); } } catch (e) { if (!(e instanceof Fail)) { console.error(e); abort('Beklenmeyen hata'); } else abort(e.message); } } else if (S.fare) taxi(dt);
   // başlangıç noktaları
   const free = !S.active && !S.fare; S.blips = []; const seen = new Set(); beacon.o.forEach(b => b.visible = false); if (free) for (const m of offers()) { const s = world.spots[m.at]; if (seen.has(m.at)) continue; seen.add(m.at); const all = offers().filter(q => q.at === m.at), cur = all[(S.cyc || 0) % all.length]; S.blips.push({ x: s.x, z: s.z, l: m.by[0], m: cur }); const b = beacon.o[LIST.indexOf(m)]; b.visible = true; b.position.set(s.x, ground(s.x, s.z), s.z); b.scale.set(2.6, 2.4 + Math.sin(G.time * 3) * .3, 2.6); }
-  S.offer = null; if (free && !P().dead) for (const b of S.blips) if (dist(b) < 3.6 && (!P().car || P().car.speed < 4)) S.offer = b.m;
+  beacon.y.forEach((b, i) => { b.visible = free && acik(); if (!b.visible) return; const m = YAN[i], s = world.spots[m.at]; S.blips.push({ x: s.x, z: s.z, l: m.harf, m }); b.position.set(s.x, ground(s.x, s.z), s.z); b.scale.set(3, 2 + Math.sin(G.time * 3) * .3, 3); });
+  S.offer = null; if (free && !P().dead) for (const b of S.blips) if (dist(b) < (b.m.yan && P().car ? 5 : 3.6) && (!P().car || P().car.speed < 4)) S.offer = b.m;
   if (S.git && (S.active || S.fare || G.stars || dist(S.git) > 60)) S.git = null; S.cok = S.offer && offers().filter(m => m.at === S.offer.at).length > 1;
   const t = S.target; beacon.t.visible = !!t; if (t) { const mob = t instanceof Car || t.hay, r = mob ? 1.7 : S.next || /Kontrol/.test(S.objective) ? 11 : 4.5; beacon.t.position.set(t.x, mob ? (t.y || 0) + (t.hay ? 2.1 : 2.4) : ground(t.x, t.z), t.z); beacon.t.scale.set(mob ? .5 : r, mob ? 5 : 5 + Math.sin(G.time * 4) * .5, mob ? .5 : r); }
   // boya dükkânı

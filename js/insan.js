@@ -14,38 +14,42 @@ export async function loadHumans(names, dir = './insan/', tick) {
 export const ready = k => F.has(k);
 export const TIME = { value: 0 };
 /* kışlık kıyafet: ayrı model yok, aynı ağ kemiklere göre dışa şişer ve boyanır; kapalıyken hiçbir şey değişmez.
+   uGiy: oyuncunun dolabı, kış kapalıyken de geçerli (x: 1 ceketin rengi değişir, 2 şişme mont; y: bere; z: pantolon rengi uPan)
    uBas: bere çizgisi (y, z merkezi, tepe); uStil: mont etek hizası, şişme mont mu, renk karışımı (0 ise kendi ceketi kalır) */
 const MONT = ['#23303f', '#5b2a2a', '#3a4a38', '#1c1e22', '#7a5a34', '#4b4f58', '#8a2f2a', '#2f4f6b', '#6b6250', '#c08a2e'].map(c => new T.Color(c)), BERE = ['#a8322c', '#2c3e57', '#d9d3c4', '#3b3d42', '#c58a2a', '#4c6b58', '#7d3f5c', '#e6e3dc'].map(c => new T.Color(c)), rast = a => a[Math.random() * a.length | 0];
-const KISV = `uniform vec2 kar;uniform vec3 uBas,uStil;varying vec4 vKi;
+const KISV = `uniform vec2 kar;uniform vec3 uBas,uStil,uGiy;varying vec4 vKi;
 float kM(float b){return b<1.5||b>2.5&&b<6.5||b>12.5&&b<13.5||b>14.5&&b<16.5||b>20.5&&b<22.5?1.:0.;}
 float kB(float b){return b<7.5&&b>6.5||b<9.5&&b>8.5?1.:0.;}float kL(float b){return b>6.5&&b<10.5?1.:0.;}float kY(float b){return b>13.5&&b<14.5?1.:0.;}float kF(float b){return b>1.5&&b<2.5||b>34.5?1.:0.;}
 float kCiz(vec3 p){return uBas.x+(p.z-uBas.y)*.34;}`;
 const KISM = al => `vKi=vec4(0.);
-if(kar.x>.5){vec4 w=skinWeight/max(dot(skinWeight,vec4(1.)),.001),b=skinIndex;
+if(kar.x+uGiy.x+uGiy.y+uGiy.z>.5){vec4 w=skinWeight/max(dot(skinWeight,vec4(1.)),.001),b=skinIndex;
 #define KT(f) (f(b.x)*w.x+f(b.y)*w.y+f(b.z)*w.z+f(b.w)*w.w)
-float y=vRest.y;vKi=vec4(KT(kM)+KT(kB),KT(kY),KT(kF),KT(kL));float h=kCiz(vRest),bas=step(.5,vKi.z);
-float m=smoothstep(.3,.8,vKi.x)*smoothstep(uStil.x-.03,uStil.x+.005,y)*(uStil.y>.5?.026:.014)+smoothstep(.3,.8,vKi.y)*.02;
+float y=vRest.y;vKi=vec4(KT(kM)+KT(kB),KT(kY),KT(kF),KT(kL));float h=kCiz(vRest),bas=step(.5,vKi.z)*step(.5,kar.x+uGiy.y);
+float m=smoothstep(.3,.8,vKi.x)*smoothstep(uStil.x-.03,uStil.x+.005,y)*(uStil.y>.5?.026:.014)*step(.5,kar.x+uStil.y)+smoothstep(.3,.8,vKi.y)*.02*step(.5,kar.x);
 ${al ? 'vec2 r=transformed.xz-vec2(0.,.01);transformed.xz+=normalize(r+vec2(1e-4))*m*1.3;' : 'transformed+=normal*m;float t=smoothstep(h-.004,h+.012,y)*bas;transformed+=normal*t*(.014+.006*smoothstep(h+.05,h+.035,y));transformed.y+=t*.022*smoothstep(h+.05,uBas.z,y);'}}
 `;
 const KISF = `
-if(kar.x>.5){float h=uBas.x+(vRest.z-uBas.y)*.34;kMo=step(.5,vKi.x)*step(uStil.x,vRest.y);kAt=step(.5,vKi.y);kBe=step(.5,vKi.z)*step(h,vRest.y);
+if(kar.x+uGiy.x+uGiy.y+uGiy.z>.5){float h=uBas.x+(vRest.z-uBas.y)*.34;kMo=step(.5,vKi.x)*step(uStil.x,vRest.y);kAt=step(.5,vKi.y)*step(.5,kar.x);kBe=step(.5,vKi.z)*step(h,vRest.y)*step(.5,kar.x+uGiy.y);
+float lu=dot(diffuseColor.rgb,vec3(.3,.6,.1)),ust=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),doy=(ust-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))/(ust+.004);
+if(uGiy.x>.5&&uGiy.x<1.5)diffuseColor.rgb=mix(diffuseColor.rgb,uMont*clamp(lu*9.,.12,1.7),kMo*(1.-smoothstep(.36,.55,doy)));
+diffuseColor.rgb=mix(diffuseColor.rgb,uPan*clamp(lu*3.6+.12,.15,1.5),uGiy.z*step(.5,vKi.x+vKi.w)*(1.-step(.5,vMi.y))*max(step(vRest.y,uStil.x),step(vRest.y,uStil.x+.22)*step(diffuseColor.r*1.12,diffuseColor.b)));
 kT=mix(vRest.y,dot(vRest.xy*vec2(sign(vRest.x),1.),vec2(-.66,.75)),smoothstep(.17,.23,abs(vRest.x)));kH=uStil.y>.5?abs(sin(kT*42.)):0.;
 vec3 mc=uMont*(uStil.y>.5?.62+.45*sqrt(kH):.92+.16*fract(sin(dot(floor(vRest.xy*420.),vec2(12.9,78.2)))*437.5));if(vRest.z>.04&&abs(vRest.x)<.007)mc=vec3(.02);
 diffuseColor.rgb=mix(diffuseColor.rgb,mc,kMo*uStil.z);
 float an=atan(vRest.x,vRest.z-uBas.y),kiv=.72+.28*abs(sin(an*(vRest.y<h+.04?34.:26.)));diffuseColor.rgb=mix(diffuseColor.rgb,uBere*kiv*(vRest.y<h+.04?.82:1.),kBe);
 diffuseColor.rgb=mix(diffuseColor.rgb,uBere*(.7+.3*abs(sin(vRest.y*170.))),kAt);
-float tay=step(.5,vKi.w)*step(.2,vMi.y)*(1.-kMo);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.021,.026),tay);sssK*=1.-max(max(kMo*uStil.z,kBe),max(kAt,tay));}`;
+float tay=step(.5,vKi.w)*step(.2,vMi.y)*(1.-kMo)*step(.5,kar.x);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.021,.026),tay);sssK*=1.-max(max(kMo*uStil.z,kBe),max(kAt,tay));}`;
 function mat(f, M, u) {
   const a = M.alpha, m = new T.MeshPhysicalMaterial({ map: a ? f.al : f.map, normalMap: a ? null : f.nm, normalScale: new T.Vector2(.9, -.9), roughness: 1, metalness: 0, side: a ? T.DoubleSide : T.FrontSide, alphaTest: a ? .32 : 0, ...(a ? {} : { sheen: .0 }) });
   kar(m, 1); if (a) m.alphaToCoverage = false; m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u, { uLo: { value: new T.Vector3(...M.lo) }, uSz: { value: new T.Vector3(...M.sz) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aBlink,aTalk,aSmile;attribute vec4 aMisc;uniform vec3 uLo,uSz,uFace;varying vec4 vMi;varying vec3 vRest;' + KISV).replace('#include <begin_vertex>', 'vec3 transformed=position*uSz+uLo+(aBlink*uFace.x+aTalk*uFace.y+aSmile*uFace.z)*.03;vMi=aMisc;vRest=transformed;' + KISM(a));
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n#define KARU\nvarying vec4 vMi;varying vec3 vRest;uniform vec2 kar;uniform vec3 uTint,uMont,uBere,uBas,uStil;uniform float uPolis;varying vec4 vKi;float sssK,kMo=0.,kAt=0.,kBe=0.,kT=0.,kH=0.;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n#define KARU\nvarying vec4 vMi;varying vec3 vRest;uniform vec2 kar;uniform vec3 uTint,uMont,uBere,uBas,uStil,uGiy,uPan;uniform float uPolis;varying vec4 vKi;float sssK,kMo=0.,kAt=0.,kBe=0.,kT=0.,kH=0.;')
       .replace('#include <map_fragment>', `#include <map_fragment>
-sssK=vMi.y;${a ? 'if(kar.x>.5&&vKi.z>.5&&vRest.y>uBas.x+(vRest.z-uBas.y)*.34+.004)discard;' : 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*uTint,vMi.z);' + KISF}`)
+sssK=vMi.y;${a ? 'if(kar.x+uGiy.y>.5&&vKi.z>.5&&vRest.y>uBas.x+(vRest.z-uBas.y)*.34+.004)discard;' : 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*uTint,vMi.z);' + KISF}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=max(vMi.x,.05);roughnessFactor=mix(roughnessFactor,uStil.y>.5?.55:.95,kMo*uStil.z);roughnessFactor=mix(roughnessFactor,.97,max(kBe,kAt));')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-${a ? '' : `if(kar.x>.5){normal=normalize(mix(normal,nonPerturbedNormal,max(kBe,kAt)));if(uStil.y>.5&&uStil.z>.5&&kMo>.5){float hh=sqrt(kH)*.012*smoothstep(.05,.02,fwidth(kT));vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float de=dot(sx,r1);normal=normalize(abs(de)*normal-sign(de)*(dFdx(hh)*r1+dFdy(hh)*r2));}}`}`)
+${a ? '' : `if(kar.x+uGiy.x+uGiy.y>.5){normal=normalize(mix(normal,nonPerturbedNormal,max(kBe,kAt)));if(uStil.y>.5&&uStil.z>.5&&kMo>.5){float hh=sqrt(kH)*.012*smoothstep(.05,.02,fwidth(kT));vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float de=dot(sx,r1);normal=normalize(abs(de)*normal-sign(de)*(dFdx(hh)*r1+dFdy(hh)*r2));}}`}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if NUM_SUN_LIGHTS>0
 { // deri: ışığın kızararak yumuşaması ve kulak, burun kenarından geçmesi
@@ -59,7 +63,7 @@ function depthMat(f, i, M) { // gölge geçişi de aynı sıkıştırılmış ko
   f.dm ||= []; if (f.dm[i]) return f.dm[i]; const m = new T.MeshDepthMaterial(); m.onBeforeCompile = s => { Object.assign(s.uniforms, { uLo: { value: new T.Vector3(...M.lo) }, uSz: { value: new T.Vector3(...M.sz) } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uLo,uSz;').replace('#include <begin_vertex>', 'vec3 transformed=position*uSz+uLo;'); }; m.customProgramCacheKey = () => 'insanD'; return f.dm[i] = m;
 }
 // kendi kalın ceketi olanlar (Deniz, polis) montunu değil yalnız beresini değiştirir
-const kisU = (k, f) => { const ad = { deniz: 1, polis: 1 }[k], bas = f.bas ||= basi(f.H); return { uBas: { value: bas }, uMont: { value: rast(MONT) }, uBere: { value: k === 'polis' ? BERE[1] : k === 'deniz' ? BERE[3] : rast(BERE) }, uStil: { value: new T.Vector3(f.H.bones[0][2] - .09 - Math.random() * .08, ad ? 0 : Math.random() < .6 ? 1 : 0, ad ? 0 : 1) } }; };
+const kisU = (k, f) => { const ad = { deniz: 1, polis: 1 }[k], bas = f.bas ||= basi(f.H); return { uBas: { value: bas }, uMont: { value: rast(MONT) }, uBere: { value: k === 'polis' ? BERE[1] : k === 'deniz' ? BERE[3] : rast(BERE) }, uStil: { value: new T.Vector3(f.H.bones[0][2] - .09 - Math.random() * .08, ad ? 0 : Math.random() < .6 ? 1 : 0, ad ? 0 : 1) }, uGiy: { value: new T.Vector3() }, uPan: { value: new T.Color() } }; };
 // bere çizgisi kafanın tepesine göre: göz kemiklerinin (36, 37) üstünden geçer
 const basi = H => { const e = H.bones[36], t = e[5] + .105; return new T.Vector3(t - .088, .05 + (e[6] - .13), t); };
 const B0 = new T.Matrix4();

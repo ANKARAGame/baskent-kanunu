@@ -4,7 +4,7 @@ Ankara’nın gerçek sokak haritasında geçen, tarayıcıda oynanan ücretsiz 
 
 Ankara’ya döndün, borçların da seni bekliyor. Yürü, araba sür, taksi işi yap, polisten kaç ve altı hikâye görevini bitir.
 
-**Oyna:** https://ankaragame.github.io/baskent-kanunu/
+**Oyna:** https://angaracity.com/
 
 Kurulum gerekmez. Bilgisayarda klavye ve fareyle, telefonda dokunmatik düğmelerle oynanır. Oyun yavaş çalışırsa duraklatma ekranından grafik ayarını düşür.
 

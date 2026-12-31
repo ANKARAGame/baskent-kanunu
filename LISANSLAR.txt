@@ -55,6 +55,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
+Ziyaret sayacı
+
+Ziyaretleri GoatCounter (https://www.goatcounter.com) çerez kullanmadan sayar.
+
 Kurgu
 
 Kişiler, olaylar, işletmeler, bankalar, araçlar ve markalar kurgudur. Gerçek sokak ve yapı adları yalnız yer göstermek için kullanıldı. Bu yerlerin ve kurumların oyunla bir bağı yoktur.

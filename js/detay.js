@@ -1,7 +1,7 @@
 // Kızılay'ın sokak ayrıntıları: Güvenpark, metro girişleri, dolmuş durağı, yaya sokakları, üst geçit, güvercinler
 import { kar } from './kis.js';
 import { T, Geo, hyp, PI, lerp, mat4, pick, tex, clamp } from './util.js';
-import { MAP, SECN, land, cls, ground, pitList, pitAt, at } from './harita.js';
+import { MAP, SECN, land, cls, ground, pitList, pitAt, at, altAt, deckY } from './harita.js';
 import { signQuad, signId } from './bina.js';
 
 const STONE = '#b9b0a2', DARK = '#33383c', IRON = '#3d4549';
@@ -86,7 +86,7 @@ export function makeDetay({ G, M, R, add, hit, post, poly, world, nearSpot }) {
   yield; for (const e of S.pe) { let L = 0; for (let k = 1; k < e.p.length; k++) { const a = e.p[k - 1], b = e.p[k], l = hyp(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, h = Math.atan2(dx, dz); for (let t = 6 - L % 6; t < l; t += 6) { const n = Math.round((L + t) / 6), s = n % 2 ? 1 : -1, x = a[0] + dx * t - dz * 2.9 * s, z = a[1] + dz * t + dx * 2.9 * s; if (!ic(x, z)) continue; if (n % 4 === 1 && free(x, z, 1)) { put('saksi', [x, z, h]); post(x, z, .75, .9); } else if (n % 4 === 3 && free(x, z, .4)) put('fener', [x, z, h + (s > 0 ? PI / 2 : -PI / 2)]), post(x, z, .14, 4); } L += l; }
     for (const [P0, P1] of [[e.p[0], e.p[1]], [e.p[e.p.length - 1], e.p[e.p.length - 2]]]) { if (!ic(...P0)) continue; const l = hyp(P1[0] - P0[0], P1[1] - P0[1]) || 1, dx = (P1[0] - P0[0]) / l, dz = (P1[1] - P0[1]) / l; let near0 = false; for (let r = 3; r < 9 && !near0; r += 2) near0 = cls(P0[0] - dx * r, P0[1] - dz * r) === 0; if (near0) for (let k = -3; k <= 3; k++) { const x = P0[0] + dx * 2 - dz * k * 1.5, z = P0[1] + dz * 2 + dx * k * 1.5; if (free(x, z, .25)) put('baba', [x, z, 0]); } } }
   // refüj korkuluğu
-  yield; for (const e of S.et) { if (!(e.c === 'primary' || e.c === 'secondary') || !e.o || e.L < 25) continue; for (let t = e.ta + 5; t < e.L - e.tb - 5; t += 2.5) { const q = at(e, 1, t), o = -(e.w + .55), x = q.x - q.dz * o, z = q.z + q.dx * o; if (!ic(x, z)) continue; let c = 0; for (let r = 1; r < 14 && !c; r++) c = cls(x + q.dz * r, z - q.dx * r) === 0 ? r : 0; if (!c || cls(x, z) !== 1 || hit(x, z, .4) || pitAt(x, z)) continue; put('kork', [x, z, Math.atan2(q.dx, q.dz)]); if (Math.round(t / 2.5) % 2) post(x, z, .35, 1); } }
+  yield; for (const e of S.et) { if (!(e.c === 'primary' || e.c === 'secondary') || !e.o || e.L < 25) continue; for (let t = e.ta + 5; t < e.L - e.tb - 5; t += 2.5) { const q = at(e, 1, t), o = -(e.w + .55), x = q.x - q.dz * o, z = q.z + q.dx * o; if (!ic(x, z)) continue; let c = 0; for (let r = 1; r < 14 && !c; r++) c = cls(x + q.dz * r, z - q.dx * r) === 0 ? r : 0; if (!c || cls(x, z) !== 1 || hit(x, z, .4) || pitAt(x, z) || altAt(x, z) || deckY(x, z) - land(x, z) > -.5 && deckY(x, z) - land(x, z) < 4) continue; put('kork', [x, z, Math.atan2(q.dx, q.dz)]); if (Math.round(t / 2.5) % 2) post(x, z, .35, 1); } }
   for (const q of props.baba || []) post(q[0], q[1], .16, .9);
   return Object.keys(props).filter(k => parts[k]).map(k => [parts[k], props[k], k]); }
 

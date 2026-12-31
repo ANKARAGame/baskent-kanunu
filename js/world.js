@@ -8,7 +8,7 @@ import { makeUlus } from './ulus.js';
 import { makeDetay, pigeons } from './detay.js';
 import { makeUzak } from './uzak.js';
 import { makeSimge } from './simge.js';
-import { MAP, SECN, secI, secJ, secVar, secLoad, secRas, secUnras, secMesh, secCurb, land, slope, cls, ground, N as ND, E, PE, at, proj, nearEdge, seams, strip, lanes, inPoly, streetAt, onDeck, deckY, inMap, altAt, under, yolY } from './harita.js';
+import { MAP, SECN, secI, secJ, secVar, secLoad, secRas, secUnras, secMesh, secCurb, land, slope, cls, ground, N as ND, E, PE, at, proj, nearEdge, seams, strip, lanes, inPoly, streetAt, onDeck, deckY, inMap, altAt, under, dipte, gecitYol, yolY } from './harita.js';
 export { ground, land, under as altta };
 export const SEA = -99;
 const R = rng(1923);
@@ -25,10 +25,14 @@ function put(o, x0, z0, x1, z1) {
 }
 export function solid(x0, z0, x1, z1, h = 999) { const o = { x0, z0, x1, z1, h }; put(o, x0, z0, x1, z1); return o; }
 export function post(x, z, r, h, prop) { const o = { x, z, r, h: h + land(x, z), prop, c: true }; put(o, x - r, z - r, x + r, z + r); return o; }
-export function poly(p, h) { const o = { p, h, x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 }; for (let i = 0; i < p.length; i += 2) { o.x0 = Math.min(o.x0, p[i]); o.x1 = Math.max(o.x1, p[i]); o.z0 = Math.min(o.z0, p[i + 1]); o.z1 = Math.max(o.z1, p[i + 1]); } put(o, o.x0, o.z0, o.x1, o.z1); return o; }
+export function poly(p, h) { const o = { p, h, x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 }; for (let i = 0; i < p.length; i += 2) { o.x0 = Math.min(o.x0, p[i]); o.x1 = Math.max(o.x1, p[i]); o.z0 = Math.min(o.z0, p[i + 1]); o.z1 = Math.max(o.z1, p[i + 1]); } gecit(o); put(o, o.x0, o.z0, o.x1, o.z1); return o; }
+/* altgeçidin girişi bazen bir binanın altında kalıyor: yol binanın içinden geçtiği yerde engel sayılmaz, yanlara taşan yolun ortasına itilir */
+function gecit(o) { if (o.x1 - o.x0 < 6 || o.z1 - o.z0 < 6) return; for (const g of gecitYol()) { if (g.x1 < o.x0 || g.x0 > o.x1 || g.z1 < o.z0 || g.z0 > o.z1) continue; const P = g.e.p; for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k], l = hyp(b[0] - a[0], b[1] - a[1]) || 1; let ic = false; for (let t = 0; t <= l && !ic; t += Math.min(2, l)) ic = inPoly(o.p, lerp(a[0], b[0], t / l), lerp(a[1], b[1], t / l)); if (ic) (o.gec ||= []).push([a, (b[0] - a[0]) / l, (b[1] - a[1]) / l, l, g.w]); } } }
+// nokta geçidin içindeyse yolun ortasına göre yeri: q yana sapma (işaretli), w yarı genişlik
+function gecte(o, x, z, pay) { let b = null; for (const [a, dx, dz, l, w] of o.gec) { const t = (x - a[0]) * dx + (z - a[1]) * dz; if (t < -pay || t > l + pay) continue; const q = (x - a[0]) * -dz + (z - a[1]) * dx; if (Math.abs(q) < w + 1.5 && (!b || Math.abs(q) < Math.abs(b.q))) b = { q, w, nx: dz, nz: -dx }; } return b; }
 // Dairenin çarptığı ilk engel -> {nx,nz,d,o}
 export function hit(x, z, r, y = 0) {
-  let best = null; const un = y !== 0 && under(x, z, y);
+  let best = null; const un = y !== 0 && dipte(x, z, y);
   const i0 = Math.floor((x - r) / CELL), i1 = Math.floor((x + r) / CELL), j0 = Math.floor((z - r) / CELL), j1 = Math.floor((z + r) / CELL);
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
     const a = grid.get(key(i, j)); if (!a) continue;
@@ -40,7 +44,7 @@ export function hit(x, z, r, y = 0) {
         if (x < o.x0 - r || x > o.x1 + r || z < o.z0 - r || z > o.z1 + r) continue;
         if (o.p) {
           const p = o.p, n = p.length; let q = 1e9, cx = 0, cz = 0; for (let k = 0, m = n - 2; k < n; m = k, k += 2) { const ax = p[m], az = p[m + 1], ex = p[k] - ax, ez = p[k + 1] - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)), l = hyp(ax + ex * t - x, az + ez * t - z); if (l < q) { q = l; cx = ax + ex * t; cz = az + ez * t; } }
-          const ins = inPoly(p, x, z); if (!ins && q >= r) continue; const l = q || 1e-4; nx = (ins ? cx - x : x - cx) / l; nz = (ins ? cz - z : z - cz) / l; d = ins ? q + r : r - q;
+          const ins = inPoly(p, x, z); if (!ins && q >= r) continue; if (o.gec && y < land(x, z) + 2) { const g = gecte(o, x, z, r + .6); if (g) { const f = Math.abs(g.q) - Math.max(.3, g.w - r + 1); if (f <= 0) continue; if (ins) { const s = Math.sign(g.q); if (!best || f > best.d) best = { nx: g.nx * s, nz: g.nz * s, d: f, o }; continue; } } } const l = q || 1e-4; nx = (ins ? cx - x : x - cx) / l; nz = (ins ? cz - z : z - cz) / l; d = ins ? q + r : r - q;
         } else {
           const px = clamp(x, o.x0, o.x1), pz = clamp(z, o.z0, o.z1); nx = x - px; nz = z - pz; const l = hyp(nx, nz);
           if (l > r) continue;
@@ -57,7 +61,7 @@ export function blocked(x0, z0, x1, z1, y) {
   const L = hyp(x1 - x0, z1 - z0), n = Math.ceil(L / 2), y0 = y ?? land(x0, z0) + 1.5, y1 = y ?? land(x1, z1) + 1.5;
   for (let k = 1; k < n; k++) {
     const x = lerp(x0, x1, k / n), z = lerp(z0, z1, k / n), q = lerp(y0, y1, k / n), a = grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))), un = y !== undefined && under(x, z, q);
-    if (a) for (const o of a) if (!o.c && (!un || o.alt) && o.h > q && !(o.lo > q) && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && (!o.p || inPoly(o.p, x, z))) return k / n;
+    if (a) for (const o of a) if (!o.c && (!un || o.alt) && o.h > q && !(o.lo > q) && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && (!o.p || inPoly(o.p, x, z)) && !(o.gec && gecte(o, x, z, .5))) return k / n;
   }
   return 0;
 }

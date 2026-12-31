@@ -1,6 +1,7 @@
 // Oyun simülasyonu: araç fiziği, trafik, yayalar, polis, oyuncu
 import { T, clamp, lerp, damp, angDiff, hyp, PI, pick, smooth } from './util.js';
-import { SEA, world, hit, blocked, ground, land, surface, knock, lightState } from './world.js';
+import { KAR } from './kis.js';
+import { SEA, altta, world, hit, blocked, ground, land, surface, knock, lightState } from './world.js';
 import { at, proj, edgesNear, pedNear, edgeAt, onDeck, inMap, endOf, startOf, legal, turnOf, pickRandom, pickToward, lanes, cls, slope, MAP } from './harita.js';
 export { pickRandom, pickToward };
 import { GUNS, ORDER, initGuns, stepGuns, shoot, drop, tracer as trace } from './guns.js';
@@ -50,12 +51,12 @@ export class Car {
   step(dt) {
     this.t += dt; const sp = this.s; let s = Math.sin(this.h), c = Math.cos(this.h), vf = this.vx * s + this.vz * c, vr = -this.vx * c + this.vz * s; const v0 = vf, on = !this.dead && !this.burn && !this.sink && this.driver;
     const moving = Math.abs(vf) + Math.abs(vr) + Math.abs(this.av) > .05 || this.air; if (!on && !moving && !this.burn && !this.sink) { this.vf = 0; this.sync(dt); return; }
-    const surf = surface(this.x, this.z, this.y), soft = surf === 'kum' ? .62 : 1;
+    const surf = surface(this.x, this.z, this.y), soft = surf === 'kum' ? .62 : 1, buz = KAR.x && !altta(this.x, this.z, this.y) ? 1 : 0; // buz: karlı yol; lastik az tutar, fren uzar, tünel kuru
     if (!this.air) {
       let thr = on ? this.thr : 0; const hb = this.hb || !this.driver;
-      if (thr > 0) vf += (vf < -.5 ? 20 : sp.acc * Math.max(0, 1 - Math.pow(Math.max(0, vf) / (sp.vmax * (soft < 1 ? .55 : 1)), 1.6))) * thr * dt; else if (thr < 0) vf += (vf > .6 ? -21 : -sp.acc * .6 * Math.max(0, 1 + vf / 11)) * -thr * dt;
-      vf *= Math.exp(-(.06 + (soft < 1 ? .35 : 0) + (thr ? 0 : .28)) * dt); if (hb) vf = vf > 0 ? Math.max(0, vf - 8 * dt) : Math.min(0, vf + 8 * dt); if (!on && Math.abs(vf) < .25) vf = 0;
-      vr *= Math.exp(-(hb && this.driver ? 1.5 : sp.grip) * soft * dt); const k = clamp(Math.abs(vf) / sp.vmax * 1.25); this.st = damp(this.st, on ? this.steer : 0, 9, dt); const sa = this.st * lerp(.62, .085, Math.sqrt(k)) * (hb ? 1.7 : 1); this.sa = sa;
+      if (thr > 0) vf += (vf < -.5 ? buz ? 10 : 20 : sp.acc * (buz ? .75 : 1) * Math.max(0, 1 - Math.pow(Math.max(0, vf) / (sp.vmax * (soft < 1 ? .55 : 1)), 1.6))) * thr * dt; else if (thr < 0) vf += (vf > .6 ? buz ? -10.5 : -21 : -sp.acc * .6 * Math.max(0, 1 + vf / 11)) * -thr * dt;
+      vf *= Math.exp(-(.06 + (soft < 1 ? .35 : 0) + (thr ? 0 : .28)) * dt); if (hb) vf = vf > 0 ? Math.max(0, vf - (buz ? 5 : 8) * dt) : Math.min(0, vf + (buz ? 5 : 8) * dt); if (!on && Math.abs(vf) < .25) vf = 0;
+      vr *= Math.exp(-(hb && this.driver ? buz ? .9 : 1.5 : buz ? sp.grip * .42 : sp.grip) * soft * dt); const k = clamp(Math.abs(vf) / sp.vmax * 1.25); this.st = damp(this.st, on ? this.steer : 0, 9, dt); const sa = this.st * lerp(.62, .085, Math.sqrt(k)) * (hb ? 1.7 : 1); this.sa = sa;
       this.h -= vf / sp.wb * Math.tan(sa) * dt; this.h += this.av * dt; this.av *= Math.exp(-4 * dt);
     } else this.h += this.av * dt;
     this.vx = s * vf - c * vr; this.vz = c * vf + s * vr; this.vf = vf; this.vr = vr;
@@ -70,9 +71,9 @@ export class Car {
     s = Math.sin(this.h); c = Math.cos(this.h); const e = sp.L - sp.w;
     for (const f of e > 2 ? [e, e / 2, 0, -e / 2, -e] : [e, 0, -e]) { const px = this.x + s * f, pz = this.z + c * f, k = hit(px, pz, sp.w, this.y); if (!k) continue; const v = this.vx * k.nx + this.vz * k.nz; if (k.o.prop && this.speed > 4) { knock(k.o, this.vx, this.vz); this.vx *= .86; this.vz *= .86; sparks(px, this.y + .5, pz, 5); this.damage(2); G.sfx('hit', this, .5); continue; } this.x += k.nx * k.d; this.z += k.nz * k.d; if (v < 0) { this.vx -= k.nx * v * 1.25; this.vz -= k.nz * v * 1.25; const tx = s * f, tz = c * f; this.av += clamp((tz * -k.nx * v - tx * -k.nz * v) * .16, -3, 3); this.vx *= .985; this.vz *= .985; if (v < -3) this.crash(-v, px - k.nx * sp.w, pz - k.nz * sp.w); } }
     // iz
-    const slip = Math.abs(vr), sk = !this.air && surf !== 'kum' && (slip > 3.2 || (this.hb && Math.abs(vf) > 5)); this.slip = sk ? Math.min(1, slip / 9 + .25) : 0;
-    if (sk) { for (const q of [-1, 1]) { const rx = this.x - s * 1.3 - c * q * .75, rz = this.z - c * 1.3 + s * q * .75, L = q < 0 ? 'k0' : 'k1'; if (this[L]) skidQuad(this[L][0], this[L][1], rx, rz, this.y); this[L] = [rx, rz]; if (Math.random() < dt * 22) puff(rx, this.y + .2, rz, { l: .8, r: .7, a: .28, c: [.75, .75, .78] }); } } else this.k0 = this.k1 = null;
-    if (surf === 'kum' && Math.abs(vf) > 7 && Math.random() < dt * 25) puff(this.x - s * 1.6, this.y + .2, this.z - c * 1.6, { l: .9, r: .9, a: .35, c: [.85, .72, .5] });
+    const slip = Math.abs(vr), sk = !this.air && surf !== 'kum' && (slip > 3.2 || (this.hb && Math.abs(vf) > 5)); this.slip = sk ? Math.min(1, slip / 9 + .25) * (buz ? .3 : 1) : 0;
+    if (sk) { for (const q of [-1, 1]) { const rx = this.x - s * 1.3 - c * q * .75, rz = this.z - c * 1.3 + s * q * .75, L = q < 0 ? 'k0' : 'k1'; if (this[L]) skidQuad(this[L][0], this[L][1], rx, rz, this.y); this[L] = [rx, rz]; if (Math.random() < dt * 22) puff(rx, this.y + .2, rz, buz ? { l: .7, r: .5, a: .4, c: [.93, .95, .98] } : { l: .8, r: .7, a: .28, c: [.75, .75, .78] }); } } else this.k0 = this.k1 = null;
+    if (surf === 'kum' && Math.abs(vf) > 7 && Math.random() < dt * 25) puff(this.x - s * 1.6, this.y + .2, this.z - c * 1.6, { l: .9, r: .9, a: .35, c: buz ? [.93, .95, .98] : [.85, .72, .5] });
     const acc = (vf - v0) / Math.max(dt, .004); this.pitch = damp(this.pitch, clamp(-acc * .0045, -.06, .06), 7, dt); this.roll = damp(this.roll, clamp(-(this.sa || 0) * vf * .02, -.075, .075), 7, dt); this.wrot += vf / sp.wr * dt; this.sync(dt);
   }
   crash(v, px = this.x + Math.sin(this.h) * this.s.L, pz = this.z + Math.cos(this.h) * this.s.L) { smash(this, v, px, pz); this.damage(Math.max(0, v - 4) * 1.5); if (v > 4) { sparks(px, this.y + .6, pz, Math.min(16, v | 0)); G.sfx('hit', this, clamp(v / 18)); } if (this === G.player.car) { G.shake = Math.max(G.shake, clamp(v / 30, 0, .7)); if (v > 16) G.player.hurt((v - 16) * 1.2); } }
@@ -109,21 +110,22 @@ function carPairs() {
 
 /* ================= yol ağı ================= */
 export function navDrive(c, o, dt, depth = 0) {
+  const kis = KAR.x, corner = o.corner * (kis ? .8 : 1);
   let n = c.nav ||= edgeAt(c.x, c.z, c.h); n.nx ||= o.pick(n); const L = n.e.L, p = proj(n.e, c.x, c.z), t = n.d > 0 ? p.t : L - p.t, m = endOf(n), S = startOf(n), rem = L - t, tr = n.d > 0 ? n.e.tb : n.e.ta, turn = turnOf(n, n.nx), at_ = Math.abs(turn), uturn = at_ > 2.6;
   if (rem < Math.min(L * .5, uturn ? 1.5 : at_ > .5 ? Math.max(1.5, tr * (turn > 0 ? .75 : .35)) : 2) && depth < 3) { c.nav = { e: n.nx.e, d: n.nx.d }; o.onNode?.(m); return navDrive(c, o, dt, depth + 1); }
   if (p.q > 24) { c.nav = null; if (depth < 3) return navDrive(c, o, dt, 3); }
   // şerit: tek yönde birkaç şerit, iki yönde sağ taraf
   const ln = q => { const l = lanes(q.e, q.d); if (q.e.o && q.d < 0) return 0; if (l.length < 2) return o.lane != null && !q.e.o ? Math.min(l[0], o.lane) : l[0]; c.lk ??= Math.random(); return l[Math.min(l.length - 1, c.lk * l.length | 0)]; };
-  let v = Math.min(o.speed, o.cap ? 99 : n.e.v * 1.15), lane = ln(n); if (at_ > .35) v = Math.min(v, Math.sqrt(o.corner * o.corner * (at_ > 1 ? 1 : 1.9) + 2 * 6 * Math.max(0, rem - Math.max(6, tr))));
-  if (o.lights && m.lit && S.c !== m.c) { const X = MAP.ax[m.c], q = at(n.e, n.d, L - 1), st = lightState(m.c % 2, X && Math.abs(q.dx * X[0] + q.dz * X[1]) < .7 ? 1 : 0), d = rem - tr - 6.4; if (st !== 2 && d > -1.5 && (st === 0 || d > 7)) v = Math.min(v, Math.sqrt(Math.max(0, 2 * 5 * (d - .6)))); }
+  let v = Math.min(o.speed * (kis ? .88 : 1), o.cap ? 99 : n.e.v * 1.15), lane = ln(n); if (at_ > .35) v = Math.min(v, Math.sqrt(corner * corner * (at_ > 1 ? 1 : 1.9) + 2 * (kis ? 4 : 6) * Math.max(0, rem - Math.max(6, tr))));
+  if (o.lights && m.lit && S.c !== m.c) { const X = MAP.ax[m.c], q = at(n.e, n.d, L - 1), st = lightState(m.c % 2, X && Math.abs(q.dx * X[0] + q.dz * X[1]) < .7 ? 1 : 0), d = rem - tr - 6.4; if (st !== 2 && d > -1.5 && (st === 0 || d > 7)) v = Math.min(v, Math.sqrt(Math.max(0, 2 * (kis ? 3.4 : 5) * (d - .6)))); }
   if (o.avoid) v = Math.min(v, o.avoid(c));
   // ilerideki nokta: kenar bitiyorsa sonraki kenara taşar
   const la = 5 + Math.abs(c.vf) * .42; let q, off = lane, u = t + la; if (u > L) { u = Math.min(u - L, n.nx.e.L); q = at(n.nx.e, n.nx.d, Math.max(u, uturn ? 4 : 0)); off = ln(n.nx); } else q = at(n.e, n.d, u);
-  const tx = q.x - q.dz * off, tz = q.z + q.dx * off, a = Math.abs(angDiff(Math.atan2(tx - c.x, tz - c.z) - c.h)); if (a > .5) v = Math.min(v, Math.max(3.5, o.corner * (a > 1 ? .6 : 1))); c.driveTo(tx, tz, v, dt);
+  const tx = q.x - q.dz * off, tz = q.z + q.dx * off, a = Math.abs(angDiff(Math.atan2(tx - c.x, tz - c.z) - c.h)); if (a > .5) v = Math.min(v, Math.max(3.5, corner * (a > 1 ? .6 : 1))); c.driveTo(tx, tz, v, dt);
 }
 function ahead(c) { // önündeki engele göre güvenli hız
-  const s = Math.sin(c.h), k = Math.cos(c.h), reach = 5 + Math.abs(c.vf) * 1.1; let v = 99; const P = G.player;
-  const xl = c.s.L - 2.25, test = (x, z, w, vel, soft, ex = 0, y = c.y) => { if (Math.abs(y - c.y) > 3) return; const dx = x - c.x, dz = z - c.z, f0 = dx * s + dz * k, f = f0 > 0 ? Math.max(.1, f0 - xl - ex) : f0, l = Math.abs(-dx * k + dz * s); if (f > 0 && f < reach + 4 && l < w) { v = Math.min(v, Math.sqrt(2 * 5.5 * Math.max(0, f - 5.6)) + vel); if (f < 9 && soft) c.blockP = true; } };
+  const s = Math.sin(c.h), k = Math.cos(c.h), reach = 5 + Math.abs(c.vf) * (KAR.x ? 1.7 : 1.1), fren = KAR.x ? 3.4 : 5.5; let v = 99; const P = G.player;
+  const xl = c.s.L - 2.25, test = (x, z, w, vel, soft, ex = 0, y = c.y) => { if (Math.abs(y - c.y) > 3) return; const dx = x - c.x, dz = z - c.z, f0 = dx * s + dz * k, f = f0 > 0 ? Math.max(.1, f0 - xl - ex) : f0, l = Math.abs(-dx * k + dz * s); if (f > 0 && f < reach + 4 && l < w) { v = Math.min(v, Math.sqrt(2 * fren * Math.max(0, f - 5.6)) + vel); if (f < 9 && soft) c.blockP = true; } };
   c.blockP = false; for (const o of G.cars) if (o !== c && !(o.driver && Math.cos(o.h - c.h) < -.6 && Math.abs((o.x - c.x) * -k + (o.z - c.z) * s) > 1.3) && Math.abs(o.x - c.x) + Math.abs(o.z - c.z) < 40) { const same = Math.cos(o.h - c.h), par = !o.driver && Math.abs(o.vf) < .2; test(o.x, o.z, par ? 1.5 : 1.9, Math.max(0, o.vf * same) * .85, o === P.car, (o.s.L - 2.25) * Math.abs(same), o.y); }
   for (const o of G.peds) if (!o.down) test(o.x, o.z, 1.7, 0, false, 0, o.y); if (!P.car) test(P.x, P.z, 1.9, 0, true, 0, P.y); return v;
 }

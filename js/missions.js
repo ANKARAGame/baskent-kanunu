@@ -1,5 +1,5 @@
 // Görevler: her görev adım adım ilerleyen bir üreteç (generator)
-import { kar } from './kis.js';
+import { KAR, kar } from './kis.js';
 import { T, clamp, hyp, PI, pick, angDiff } from './util.js';
 import { world, ground, hit } from './world.js';
 import { E, N, at, lanes, endOf, cls, route as way } from './harita.js';
@@ -20,6 +20,8 @@ function* reach(p, text, { r = 6, car = null, slow = false, foot = false } = {})
   S.objective = text; for (;;) { S.target = p; if (car) { guard(car); if (P().car !== car) { S.target = car; S.objective = 'Araca geri dön'; yield; continue; } S.objective = text; } if (dist(p) < r && (!slow || !P().car || P().car.speed < 3) && (!foot || !P().car)) break; yield; } S.target = null;
 }
 const guard = c => { if (c.dead || c.burn) fail('Araç yok edildi'); if (c.sink) fail('Araç yok edildi'); };
+// karda süreli işlere pay
+const karPay = () => KAR.x ? 1.35 : 1;
 // yoldan gidilecek uzunluk
 const road = (a, b) => { const r = way(a.x, a.z, a.h ?? 0, b.x, b.z); let l = 0; for (let i = 1; i < r.length; i++) l += hyp(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); return l; };
 function* enterCar(c, text) { S.objective = text; while (P().car !== c) { guard(c); S.target = c; yield; } S.target = null; }
@@ -44,7 +46,7 @@ export const LIST = [
   { id: 'm2', name: 'Acele Paket', at: 'garaj', who: 'riza', by: 'Rıza', pay: 1000, *run() {
     const s = world.spots, c = park('van', s.garaj, 11, '#f0ede6'), drops = [[s.boya1, 'Kaporta Boya'], [s.hastane, 'Hastane'], [s.karakol, 'Polis merkezi'], [s.otel, 'Otel Sarıkuş']];
     yield* say(['Rıza', 'Dört paket, dört adres. İçinde yedek parça var, başka bir şey sorma.'], ['Deniz', 'Bir tanesi polis merkezine gidiyor.'], ['Rıza', 'Onların arabaları da bozuluyor evlat. Kervan’a atla!']);
-    yield* enterCar(c, 'Beyaz Kervan’a bin'); c.tough = .55; G.noCops = true; setStars(0); S.timer = 18 + road(s.garaj, s.boya1) / 10; let k = 0; for (const [p, n] of drops) { k++; const g = reach(p, `Paketi teslim et: ${n} (${k}/4)`, { car: c, r: 7, slow: true }); while (!g.next().done) { S.timer -= G.dt; if (S.timer <= 0) fail('Süre doldu'); yield; } S.timer += k < 4 ? 8 + road(p, drops[k][0]) / 10 : 0; G.sfx('cash'); talk('Deniz', pick(['Teslim. Sıradaki!', 'İmza gerekmiyor, iyi günler.', 'Bir paket daha gitti.'])); } S.timer = null;
+    yield* enterCar(c, 'Beyaz Kervan’a bin'); c.tough = .55; G.noCops = true; setStars(0); S.timer = (18 + road(s.garaj, s.boya1) / 10) * karPay(); let k = 0; for (const [p, n] of drops) { k++; const g = reach(p, `Paketi teslim et: ${n} (${k}/4)`, { car: c, r: 7, slow: true }); while (!g.next().done) { S.timer -= G.dt; if (S.timer <= 0) fail('Süre doldu'); yield; } S.timer += k < 4 ? (8 + road(p, drops[k][0]) / 10) * karPay() : 0; G.sfx('cash'); talk('Deniz', pick(['Teslim. Sıradaki!', 'İmza gerekmiyor, iyi günler.', 'Bir paket daha gitti.'])); } S.timer = null;
   } },
   { id: 'm3', name: 'Çantayı Kap', at: 'kafe', who: 'selin', by: 'Selin', pay: 1500, *run() {
     const s = world.spots, c = park('sport', s.kafe, -12, '#1f7f86'), t = putCar('sedan', ...by(s.kafe, 24, -.4), s.kafe.h, '#26282c');
@@ -95,7 +97,7 @@ function curb(r0, r1) {
 }
 function taxi(dt) {
   const f = S.fare, c = P().car; if (c?.type !== 'taxi') return stopTaxi('Taksi mesaisi bitti');
-  if (f.st === 0) { f.p = curb(50, 170); f.ped = spawnPed(f.p.px, f.p.pz, null, true); f.st = 1; } if (f.st === 1) { S.objective = 'Yolcuyu al'; S.target = f.p; if (dist(f.p) < 7 && c.speed < 2) { f.ped.remove(); f.ped = null; f.to = curb(180, 480); f.len = road(f.p, f.to); S.timer = 18 + f.len / 9; f.st = 2; G.sfx('door', c); talk('Yolcu', pick(['Acelem var, treni kaçıracağım!', 'Bas gaza kaptan!', 'Sıhhiye tarafından gitmeyelim, tıkalı.', 'Taksimetreyi açtın değil mi?'])); } }
+  if (f.st === 0) { f.p = curb(50, 170); f.ped = spawnPed(f.p.px, f.p.pz, null, true); f.st = 1; } if (f.st === 1) { S.objective = 'Yolcuyu al'; S.target = f.p; if (dist(f.p) < 7 && c.speed < 2) { f.ped.remove(); f.ped = null; f.to = curb(180, 480); f.len = road(f.p, f.to); S.timer = (18 + f.len / 9) * karPay(); f.st = 2; G.sfx('door', c); talk('Yolcu', pick(['Acelem var, treni kaçıracağım!', 'Bas gaza kaptan!', 'Sıhhiye tarafından gitmeyelim, tıkalı.', 'Taksimetreyi açtın değil mi?'])); } }
   else if (f.st === 2) { S.objective = 'Yolcuyu adresine götür'; S.target = f.to; S.timer -= dt; if (S.timer <= 0) { S.timer = null; f.st = 0; talk('Yolcu', 'Çok geç kaldım! Para mara yok.'); } else if (dist(f.to) < 7 && c.speed < 2) { const pay = Math.round((60 + f.len * .35 + S.timer * 4) / 5) * 5; G.money += pay; f.n++; G.sfx('cash'); ui.toast(`Yolculuk ${f.n}: +₺${pay}`); S.timer = null; f.st = 0; G.emit('save'); } }
 }
 

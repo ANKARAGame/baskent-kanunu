@@ -9,7 +9,10 @@ for (const k of ['standard', 'physical']) T.ShaderLib[k].uniforms.kar = { value:
 T.ShaderChunk.lights_physical_pars_fragment = `#ifndef KAR
 #define KAR 0
 #endif
-uniform vec2 kar;float karS=0.;
+#ifndef KARU
+uniform vec2 kar;
+#endif
+float karS=0.;
 float karH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float karN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(karH(i),karH(i+vec2(1.,0.)),f.x),mix(karH(i+vec2(0.,1.)),karH(i+vec2(1.,1.)),f.x),f.y);}
 ` + T.ShaderChunk.lights_physical_pars_fragment;

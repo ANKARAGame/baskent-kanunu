@@ -87,7 +87,7 @@ THE SOFTWARE.</pre></details>
 window.goatcounter = { path: '/baskent-kanunu', title: 'Başkent Kanunu' };
 // Oynama süresi: menü ve duraklatma kapalı, sekme öndeyken geçen saniyeler. Her eşik bir kez sayılır.
 {
-  const esik = [1, 5, 15, 30], kapali = id => document.getElementById(id).hidden;
+  const esik = [1, 5, 15, 30, 60, 120], kapali = id => document.getElementById(id).hidden;
   let sure = 0, son = performance.now();
   const sayac = setInterval(() => {
     const t = performance.now(), dt = Math.min((t - son) / 1000, 2); son = t;

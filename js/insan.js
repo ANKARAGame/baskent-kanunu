@@ -5,7 +5,7 @@ const F = new Map(), AT = { pos: ['position', Uint16Array, 4, 3, 1], no: ['norma
 const img = (u, srgb) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const t = new T.Texture(i); if (srgb) t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; ok(t); }; i.onerror = () => no(new Error('resim ' + u)); i.src = u; });
 export async function loadHumans(names, dir = './insan/', tick) {
   let n = 0; await Promise.all(names.map(async k => {
-    const [b, map, nm, al] = await Promise.all([fetch(dir + k + '.bin').then(r => { if (!r.ok) throw new Error(k); return r.arrayBuffer(); }), img(dir + k + '.jpg', 1), img(dir + k + '_n.jpg'), img(dir + k + '_a.webp', 1)]);
+    const [b, map, nm, al] = await Promise.all([fetch(dir + k + '.bin').then(r => { if (!r.ok) throw new Error(k); return r.arrayBuffer(); }), img(dir + k + '.webp', 1), img(dir + k + '_n.webp'), img(dir + k + '_a.webp', 1)]);
     const hl = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, hl))), O = 4 + hl;
     const geo = H.mesh.map(M => M.lod.map(([s, c]) => { const g = new T.BufferGeometry(); M.buf ||= {}; for (const a in AT) { const [nm2, Ty, st, sz, nr] = AT[a]; if (!M.buf[a]) { const ib = new T.InterleavedBuffer(new Ty(b, O + M.at[a][0], M.n * st), st); M.buf[a] = new T.InterleavedBufferAttribute(ib, sz, 0, !!nr); } g.setAttribute(nm2, M.buf[a]); } g.setIndex(new T.BufferAttribute(new Uint16Array(b, O + M.ix + s * 2, c), 1)); g.boundingSphere = new T.Sphere(new T.Vector3(.5, .5, .5), 3); return g; }));
     F.set(k, { H, geo, map, nm, al, mats: null }); tick?.(++n / names.length);

@@ -6,7 +6,7 @@ Ankara’ya döndün, borçların da seni bekliyor. Yürü, araba ve motosiklet 
 
 **Oyna:** https://angaracity.com/
 
-Kurulum gerekmez. Bilgisayarda klavye ve fareyle, telefonda dokunmatik düğmelerle oynanır. Oyun yavaş çalışırsa duraklatma ekranından grafik ayarını düşür. Aynı ekrandaki Mevsim ayarı kışı açar: kar yağar, yollar kayganlaşır, fren mesafesi uzar, insanlar mont ve bere giyer.
+Kurulum gerekmez. Bilgisayarda klavye ve fareyle, telefonda dokunmatik düğmelerle oynanır: yayayken ve araçtayken yalnız o an gereken düğmeler görünür, çubuğu sonuna kadar itince koşarsın. Oyun yavaş çalışırsa duraklatma ekranından grafik ayarını düşür. Aynı ekrandaki Mevsim ayarı kışı açar: kar yağar, yollar kayganlaşır, fren mesafesi uzar, insanlar mont ve bere giyer.
 
 ## Tuşlar
 

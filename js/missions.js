@@ -4,6 +4,7 @@ import { T, clamp, hyp, PI, pick, angDiff } from './util.js';
 import { world, ground, hit } from './world.js';
 import { N, at, lanes, endOf, cls, inMap, edgesNear, route as way } from './harita.js';
 import { OUTFIT } from './models.js';
+import { ready } from './insan.js';
 import { yol } from './yol.js';
 import { defter } from './defter.js';
 import { serbest } from './serbest.js';
@@ -93,7 +94,7 @@ export const next = (seri = 1) => LIST.find(m => (m.seri || 1) === seri && !S.do
 const acik = () => S.done.has('m1'), offers = () => [1, 2].flatMap(k => { if (k === 2 && !acik()) return []; const n = next(k); return n ? [n] : LIST.filter(m => (m.seri || 1) === k); });
 // görev verenler sıradaki görevlerinin yerinde bekler
 const VEREN = { selin: 'selin', riza: 'riza', kaan: 'kaan', nazli: 'f4', kazim: 'm3', hasan: 'm5', yildiz: 'f5' };
-export function yerles() { for (const k in VEREN) { const L = LIST.filter(m => m.who === k), m = L.find(m => !S.done.has(m.id)) || L[0], p = world.spots[m.at]; let n = npcs[k]; if (n && n.yer === m.at) continue; n?.remove(); n = npcs[k] = spawnPed(...by(p, 2.5, p.gap + 1.5), VEREN[k], true); n.yer = m.at; n.h = Math.atan2(-p.ox, -p.oz); n.o.userData.fu.uTint.value.set('#ffffff'); } }
+export function yerles() { for (const k in VEREN) { const L = LIST.filter(m => m.who === k), m = L.find(m => !S.done.has(m.id)) || L[0], p = world.spots[m.at]; let n = npcs[k]; if (n && n.yer === m.at || !ready(VEREN[k])) continue; n?.remove(); n = npcs[k] = spawnPed(...by(p, 2.5, p.gap + 1.5), VEREN[k], true); n.yer = m.at; n.h = Math.atan2(-p.ox, -p.oz); n.o.userData.fu.uTint.value.set('#ffffff'); } }
 // sıradaki görev uzaktaysa taksiyle gitme önerisi; oyuncu olduğu yerden uzaklaşınca kalkar
 export const YOL_PARASI = 100;
 export function oner(m) { const s = world.spots[m.at]; S.git = dist(s) > 1200 ? { x: P().x, z: P().z, to: s, yer: m.yer } : null; }

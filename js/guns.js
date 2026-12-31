@@ -79,7 +79,7 @@ export function ray(o, d, range, t0 = 0) {
 /* ================= ateş ================= */
 const at = (o, d, t) => new T.Vector3(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t);
 function assist(P) { // dokunmatikte en yakın hedefe kilitlen
-  let b = null, bs = .3; for (const p of [...G.cops, ...G.peds, ...G.cars]) { if (p === P.car || p.stay || (p.s ? p.driver !== 'cop' : p.hp <= 0 || p.down > 0)) continue; const dx = p.x - P.x, dz = p.z - P.z, d = hyp(dx, dz); if (d > 45 || d < .5) continue; const a = Math.abs(angDiff(Math.atan2(dx, dz) - G.yaw)) + (G.cops.includes(p) || p.s ? 0 : .12); if (a < bs && !blocked(P.x, P.z, p.x, p.z)) { bs = a; b = p; } } return b;
+  let b = null, bs = .3; for (const p of [...G.cops, ...G.peds, ...G.cars]) { if (p === P.car || p.stay || (p.s ? p.driver !== 'cop' : p.hp <= 0 || p.down > 0)) continue; const dx = p.x - P.x, dz = p.z - P.z, d = hyp(dx, dz); if (d > 45 || d < .5) continue; const a = Math.abs(angDiff(Math.atan2(dx, dz) - G.yaw)) + (G.cops.includes(p) || p.s || p.hay && !p.pes ? 0 : .12); if (a < bs && !blocked(P.x, P.z, p.x, p.z)) { bs = a; b = p; } } return b;
 }
 export function shoot(P, g, aimed) {
   const cam = G.cam, C = cam.position.clone(), D = cam.getWorldDirection(new T.Vector3()), chest = new T.Vector3(P.x, P.y + (P.jy || 0) + (P.car ? 1.15 : 1.42), P.z); let far; const tg = G.assist && assist(P);

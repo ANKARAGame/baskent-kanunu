@@ -2,7 +2,7 @@
 
 Ankara’nın gerçek sokak haritasında geçen, tarayıcıda oynanan ücretsiz bir 3D açık dünya oyunu.
 
-Ankara’ya döndün, borçların da seni bekliyor. Yürü, araba sür, taksi işi yap, polisten kaç ve altı hikâye görevini bitir.
+Ankara’ya döndün, borçların da seni bekliyor. Yürü, araba sür, taksi işi yap, polisten kaç ve iki hikâyedeki on üç görevi bitir.
 
 **Oyna:** https://angaracity.com/
 
@@ -15,7 +15,7 @@ Kurulum gerekmez. Bilgisayarda klavye ve fareyle, telefonda dokunmatik düğmele
 | W A S D | Yürü, sür |
 | Fare | Etrafa bak |
 | F | Arabaya bin, in |
-| E | Görev al, boyat |
+| E | Görev al, sıradaki göreve taksiyle git, boyat |
 | Boşluk | Zıpla, el freni |
 | Shift | Koş |
 | Sol tık, sağ tık | Yumruk ya da ateş, nişan al |

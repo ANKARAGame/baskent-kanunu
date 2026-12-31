@@ -32,6 +32,7 @@ export function golgeOnbellek(renderer, scene, sun, surum) {
     hazirla(sun, cam); const L = sh.map;
     if (cizilen[0] || cizilen[1]) { tam++; const iki = cizilen[0] && cizilen[1]; if (S) { S.scissorTest = !iki; S.scissor.set(cizilen[0] ? 0 : w / 2, 0, w / 2, h); } sh.map = S; sec = true; asil.call(sm, lights, duran, cam); sec = false; S = sh.map; }
     sh.map = L; if (!L) { asil.call(sm, lights, { ...oynar, children: [] }, cam); } renderer.copyTextureToTexture(S.depthTexture, sh.map.depthTexture);
+    if (kare === 1) { const h = renderer.getContext().getError(); if (h) { console.warn('gölge önbelleği kapandı', h); sm.render = asil; delete sh.getFrustum; delete sh.updateMatrices; renderer.setRenderTarget(null); return asil.call(sm, lights, scene, cam); } } // sürücü derinlik kopyasını desteklemiyorsa eski yol
     renderer.clear = () => { }; try { asil.call(sm, lights, oynar, cam); } finally { renderer.clear = sil; }
   };
   return { sifirla() { K[0].R = K[1].R = 0; }, get tam() { return tam; }, get kare() { return kare; } };

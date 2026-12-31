@@ -3,6 +3,12 @@ Kaynaklar ve lisanslar
 
 Bu oyunda kullanılan açık kaynaklar ve şartları burada. Listede olmayan araçlar, silahlar, sesler, bulutlar, cepheler ve reklamlar bu oyun için üretildi.
 
+Oyunun kodu
+
+Oyunun kendi kodu (js klasörü, index.html ve style.css) PolyForm Noncommercial License 1.0.0 (https://polyformproject.org/licenses/noncommercial/1.0.0) ile paylaşılır: ticari olmayan amaçlarla kullanabilir, değiştirebilir ve paylaşabilirsin. Tam metni LICENSE.md dosyasında.
+Required Notice: Copyright 2026 ANKARAGame (https://github.com/ANKARAGame/baskent-kanunu)
+Bu lisans yalnız oyunun kendi kodunu kapsar. Aşağıdaki harita verisi, insan modelleri, dokular, yazı tipi ve three.js (vendor klasörü) kendi lisanslarında kalır.
+
 Harita
 
 © OpenStreetMap katkıcıları (https://www.openstreetmap.org/copyright), Overture Maps Foundation (https://overturemaps.org). Yollar, binalar, ağaçlar, duraklar ve parklar Overture Maps’in 2026-12-16 sürümünden alındı. Bazı bina izleri Microsoft’un, bazı yol bilgileri TomTom’un katkısıdır. Hepsinin lisansı ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/).

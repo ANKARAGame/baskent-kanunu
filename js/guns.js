@@ -2,7 +2,7 @@
 import { kar } from './kis.js';
 import { T, clamp, hyp, PI, pick, angDiff, Geo, mat4 } from './util.js';
 import { world, hit, ground, blocked } from './world.js';
-import { G, puff, sparks, crime, scare } from './sim.js';
+import { G, puff, sparks, crime, scare, SITS, rouse, shove } from './sim.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 export const GUNS = {
   tabanca: { n: 'Tabanca', mag: 12, dmg: 34, rate: .2, spread: .01, range: 90, rel: 1.3, at: [-.035, .5, .47], sup: [.045, -.035, .015], snd: 1, kick: .012, tip: [0, .055, .17], fee: 60, lot: 24 },
@@ -70,6 +70,7 @@ export function tracer(a, b) { const l = lines[li = (li + 1) % lines.length], d 
 export function ray(o, d, range, t0 = 0) {
   let best = { t: range }; const a = d.x * d.x + d.z * d.z, ra = Math.sqrt(a) || 1e-4;
   for (const p of [...G.peds, ...G.cops]) { const dx = p.x - o.x, dz = p.z - o.z, k = (dx * d.x + dz * d.z) / (a || 1e-4); if (k < 0 || k > best.t + .5) continue; const w = Math.abs(dx * d.z - dz * d.x) / ra, low = p.down > 0; if (w > (low ? .7 : .34)) continue; const t = Math.max(0, k - Math.sqrt(Math.max(0, .09 - w * w)) / ra), y = o.y + d.y * t - p.y; if (t < t0 || t > best.t || y < 0 || y > (low ? .5 : p.cower > 0 ? 1.25 : 1.84)) continue; best = { t, ped: p, head: !low && y > (p.cower > 0 ? .95 : 1.52) && w < .2 }; }
+  for (const q of SITS) { const [x, z] = q.s, dx = x - o.x, dz = z - o.z, k = (dx * d.x + dz * d.z) / (a || 1e-4); if (k < t0 || k > best.t || Math.abs(dx * d.z - dz * d.x) / ra > .34) continue; const y = o.y + d.y * k - ground(x, z); if (y > 0 && y < 1.35) best = { t: k, ped: q, head: y > 1.08 }; }
   for (const c of G.cars) { if (c === G.player.car) continue; const dx = o.x - c.x, dz = o.z - c.z; if (Math.abs(dx) + Math.abs(dz) > best.t * 1.5 + 8) continue; const s = Math.sin(c.h), k = Math.cos(c.h), O = [dx * k - dz * s, o.y - c.y, dx * s + dz * k], D = [d.x * k - d.z * s, d.y, d.x * s + d.z * k], H = [[-c.s.w, c.s.w], [.2, c.type === 'van' ? 2 : 1.4], [-c.s.L, c.s.L]]; let n = 0, f = best.t; for (let i = 0; i < 3; i++) { if (Math.abs(D[i]) < 1e-6) { if (O[i] < H[i][0] || O[i] > H[i][1]) { n = 1e9; } continue; } let p = (H[i][0] - O[i]) / D[i], q = (H[i][1] - O[i]) / D[i]; if (p > q) [p, q] = [q, p]; n = Math.max(n, p); f = Math.min(f, q); } if (n < f && n >= t0) best = { t: n, car: c }; }
   const solid = t => { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, g = Math.max(ground(x, z, y), -1.5); if (y < g) return [0, 1, 0]; const h = hit(x, z, .02, Math.max(y, 0)); return h ? [h.nx, 0, h.nz] : null; };
   for (let t = t0 + .3; t < best.t; t += .5) { let n = solid(t); if (n) { let a = t - .5, b = t; for (let i = 0; i < 7; i++) { const m = (a + b) / 2, r = solid(m); if (r) { b = m; n = r; } else a = m; } best = { t: Math.max(t0, a), wall: n }; break; } }
@@ -89,7 +90,7 @@ export function shoot(P, g, aimed) {
   if (any) G.emit('mark', any); G.gunT = 14; G.shotT = .5; if (G.time - (P.lastCr || -9) > 1.2) { P.lastCr = G.time; if (G.peds.some(p => !p.stay && hyp(p.x - P.x, p.z - P.z) < 45)) crime(7); } scare(P.x, P.z, 42, true); return muz;
 }
 function impact(r, e, d, g) {
-  if (r.ped) { const p = r.ped; if (p.stay) return 0; puff(e.x, e.y, e.z, { l: .3, r: .14, gr: .5, c: [.42, .05, .05], a: .7, s: .6, up: .5 }); wound(p, g.dmg * (r.head ? 3.2 : 1), d); return 1; }
+  if (r.ped) { const p = r.ped.s ? rouse(r.ped) : r.ped; if (!p) return 0; if (p.stay) { if (!(p.stag > 0)) shove(p, d.x, d.z); return 1; } puff(e.x, e.y, e.z, { l: .3, r: .14, gr: .5, c: [.42, .05, .05], a: .7, s: .6, up: .5 }); wound(p, g.dmg * (r.head ? 3.2 : 1), d); return 1; }
   if (r.car) { const c = r.car; sparks(e.x, e.y, e.z, 3); G.sfx('tink', c); if (c.driver === 'cop' || (c.type === 'police' && c.driver)) crime(3, true); else if (c.driver === 'npc') { c.panic = 9; c.wait = 0; } c.byPlayer = true; c.damage(g.dmg * (c.keep ? .22 : .3), G.player); return 1; }
   if (r.wall) { hole(e, r.wall); puff(e.x + r.wall[0] * .1, e.y + .05, e.z + r.wall[2] * .1, { l: .5, r: .18, gr: 1.1, c: [.68, .64, .58], a: .5, s: .5, up: .7 }); } return 0;
 }

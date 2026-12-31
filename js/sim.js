@@ -143,7 +143,7 @@ class Actor {
   // yumruk: önce sarsılıp geriye sendeler, sonra olduğu yere yığılır
   stagger(s, c, dmg, side = 0) { this.o.userData.hs = side; this.hp = Math.max(this.hp - dmg, 0); this.cower = 0; this.stag = .62; this.sx = s; this.sz = c; this.o.userData.fl = 1.5; this.o.userData.stag = 1; }
   topple() { this.stag = 0; this.stun = 0; this.o.userData.stag = 0; this.kx = this.sx * .7; this.kz = this.sz * .7; this.vy = 0; this.soft = true; this.h = Math.atan2(-this.sx, -this.sz); this.down = this.hp > 0 ? 6 + Math.random() * 3 : 1; this.up = 0; G.sfx('thud', this); }
-  reel(dt) { this.stag -= dt; const k = clamp(this.stag / .62); this.o.userData.stag = Math.sin(Math.min(1, (1 - k) * 2.4) * PI / 2); this.move(this.sx, this.sz, .5 + k * .9, dt, Math.atan2(-this.sx, -this.sz)); this.tick(dt); if (this.stag <= 0) this.topple(); }
+  reel(dt) { this.stag -= dt; const k = clamp(this.stag / .62); this.o.userData.stag = Math.sin(Math.min(1, (1 - k) * 2.4) * PI / 2); this.move(this.sx, this.sz, .5 + k * .9, dt, Math.atan2(-this.sx, -this.sz)); this.tick(dt); if (this.stag <= 0) { if (this.stay) { this.stag = 0; this.o.userData.stag = 0; } else this.topple(); } }
   // kalkarken vurulursa yeniden yere serilir
   get low() { return this.up > 0 && this.up > this.upT * .42; }
   sink() { this.up = 0; this.rx = -1.5; this.vy = 0; this.soft = true; this.stag = 0; this.down = 5; }
@@ -188,7 +188,7 @@ class Ped extends Actor {
   step(dt) {
     if (this.down > 0) { this.tick(dt); if (this.down <= 0) { this.fa = 0; this.flee = 8; this.from = G.player; } return; } if (this.stag > 0) return this.reel(dt);
     if (this.stun > 0) { this.stun -= dt; this.move(0, 0, 0, dt); this.tick(dt); return; } if (this.cower > 0 && this.flee > 0) { this.fa = 0; this.cower -= dt; this.move(0, 0, 0, dt); this.tick(dt, 'cower'); return; }
-    const P = G.player; if (this.stay) { this.move(0, 0, 0, dt); const d = hyp(P.x - this.x, P.z - this.z); if (d < 9) this.h += angDiff(Math.atan2(P.x - this.x, P.z - this.z) - this.h) * dt * 4; this.tick(dt); return; }
+    const P = G.player; if (this.stay) { const H = this.home, hx = H ? H[0] - this.x : 0, hz = H ? H[1] - this.z : 0, d = hyp(P.x - this.x, P.z - this.z); if (H && hyp(hx, hz) > .15) { this.move(hx, hz, 1.1, dt); this.tick(dt); return; } this.home = null; this.move(0, 0, 0, dt); if (d < 9) this.h += angDiff(Math.atan2(P.x - this.x, P.z - this.z) - this.h) * dt * 4; this.tick(dt); return; }
     if (this.flee > 0) this.run(dt, P);
     else {
       if (!this.tgt) { let b = null; for (const e of [...edgesNear(this.x, this.z, 25), ...pedNear(this.x, this.z, 25)]) { if (e.k) continue; const p = proj(e, this.x, this.z), q = p.q - (e.ped ? 3 : 0); if (!b || q < b.q) b = { q, e, p }; } if (!b) { this.hp = 0; this.gone2 = true; this.remove(); return; } let d = Math.random() < .5 ? 1 : -1; const sd = Math.sign(b.p.off) || 1; if (this.ran) { this.ran = false; const q = at(b.e, 1, b.p.t); d = q.dx * (this.x - P.x) + q.dz * (this.z - P.z) > 0 ? 1 : -1; } this.n = { e: b.e, d, s: sd * d, off: b.e.ped ? Math.min(3, Math.abs(b.p.off)) : b.e.w + 1.5 + Math.random() * .7, t: d > 0 ? b.p.t : b.e.L - b.p.t }; this.aim(); }
@@ -267,7 +267,9 @@ function spawner(dt) {
 
 /* ================= oyuncu ================= */
 const PT = .46, KT = .7, spotOf = p => p.s ? [p.s[0], p.s[1]] : [p.x, p.z];
-function rouse(q) { const i = SITS.indexOf(q); if (i < 0) return null; const p = new Ped(q.s[0] + Math.sin(q.s[2]) * .35, q.s[1] + Math.cos(q.s[2]) * .35, q.o.userData.name); p.h = q.s[2]; drop1(i); return p; }
+export function rouse(q) { const i = SITS.indexOf(q); if (i < 0) return null; const p = new Ped(q.s[0] + Math.sin(q.s[2]) * .35, q.s[1] + Math.cos(q.s[2]) * .35, q.o.userData.name); p.h = q.s[2]; drop1(i); return p; }
+// görev kişileri vuruşta sendeler ama yaralanmaz, sonra yerine döner
+export function shove(p, s, c) { p.home ||= [p.x, p.z]; p.stagger(s, c, 0); G.sfx('thud', p); }
 export class Player extends Actor {
   constructor(x, z) { super(OUTFIT.deniz, x, z); this.car = null; this.safe = 0; this.punchT = this.kickT = this.near_ = this.want = this.combo = 0; this.jump = 0; this.jy = 0; this.busy = 0; this.dead = false; this.hurtT = 9; this.guns = { tabanca: { mag: 12, res: 48 } }; this.gun = null; this.cool = this.rel = this.aimT = 0; this.aiming = false; }
   pick(k) { if (k && !this.guns[k] || k === this.gun) return; this.gun = k; this.rel = 0; this.cool = .25; G.sfx('draw', this); }
@@ -281,16 +283,16 @@ export class Player extends Actor {
   }
   hurt(d) { if (this.dead || G.god) return; this.hp -= d; this.hurtT = 0; G.emit('hurt', d); if (this.hp <= 0) { this.hp = 0; this.end('wasted'); } }
   end(why) { if (this.dead) return; this.dead = true; if (why === 'wasted' && !this.car) this.down = 99; G.emit(why); }
-  // önünde yerde yatan en yakın kişi (gövdesinin ayaktan başa uzanan çizgisine göre)
-  floored() { let b = null, bd = 1.45; const s = Math.sin(this.h), k = Math.cos(this.h); for (const p of [...G.peds, ...G.cops]) { if (p.stay || !(p.down > 0 || p.low) || Math.abs(p.y - this.y) > .8) continue; const a = -Math.sin(p.h), c = -Math.cos(p.h), t = clamp((this.x - p.x) * a + (this.z - p.z) * c, .2, 1.5), dx = p.x + a * t - this.x, dz = p.z + c * t - this.z, d = hyp(dx, dz); if (d < bd && (d < .6 || (dx * s + dz * k) / d > -.3)) { bd = d; b = p; this.ft = t; } } this.fd = bd; return b; }
+  // önünde yerde yatan en yakın kişi (gövdesinin ayaktan başa uzanan çizgisine göre); ölüler sona kalır
+  floored() { let b = null, bd = 1.45, bs = 9; const s = Math.sin(this.h), k = Math.cos(this.h); for (const p of [...G.peds, ...G.cops]) { if (p.stay || !(p.down > 0 || p.low) || Math.abs(p.y - this.y) > .8) continue; const a = -Math.sin(p.h), c = -Math.cos(p.h), t = clamp((this.x - p.x) * a + (this.z - p.z) * c, .2, 1.5), dx = p.x + a * t - this.x, dz = p.z + c * t - this.z, d = hyp(dx, dz); const v = d + (p.hp > 0 ? 0 : 2); if (d < 1.45 && v < bs && (d < .6 || (dx * s + dz * k) / d > -.3)) { bs = v; bd = d; b = p; this.ft = t; } } this.fd = bd; return b; }
   // ayakta ya da bankta oturan en uygun hedef: yakınlık ve bakılan yön birlikte tartılır
   target(I) {
     const f = hyp(I.mx, I.mz) > .1 ? Math.atan2(I.mx, I.mz) : this.h; let b = null, bs = 9; const see = (p, x, z, y, far) => { const dx = x - this.x, dz = z - this.z, d = hyp(dx, dz); if (d > far || Math.abs(y - this.y) > .9) return; const a = Math.atan2(dx, dz), c = d < .4 ? 1 : Math.max(Math.cos(a - f), Math.cos(a - this.h), Math.cos(a - G.yaw) - .15); if (d >= 1.5 && c < .45) return; const v = d + (1 - c) * 1.1; if (v < bs && !(d > 1.2 && blocked(this.x, this.z, x, z))) { bs = v; b = p; this.td = d; } };
-    for (const A of [G.peds, G.cops]) for (const p of A) if (!p.stay && !(p.down > 0 || p.low)) see(p, p.x, p.z, p.y, 3); for (const q of SITS) see(q, q.s[0], q.s[1], q.o.position.y + .3, 1.9); return b;
+    for (const A of [G.peds, G.cops]) for (const p of A) if (!(p.down > 0 || p.low)) see(p, p.x, p.z, p.y, p.v > 2 ? 3.6 : 3); for (const q of SITS) see(q, q.s[0], q.s[1], q.o.position.y + .3, 2.4); return b;
   }
   strike(I) { // tıklama: yerdekine tekme, ayaktakine gerekirse bir iki adım atıp yumruk
-    const t = this.target(I), fl = this.floored(); if (fl && !(t && this.td < this.fd + .15)) { if (fl.rx > -.9 && !fl.low) return; this.want = 0; this.foe = fl; this.kickT = KT; this.did = false; this.o.userData.kk = this.fd < .5 || Math.random() < .3 ? 1 : 0; G.sfx('swing', this); return; }
-    this.want = 0; this.foe = t; if (t && this.td > 1.35) this.near_ = .5; else this.swing();
+    const t = this.target(I), fl = this.floored(); if (fl && !(t && (this.td < this.fd + .15 || fl.hp <= 0))) { if (fl.rx > -.9 && !fl.low) return; this.want = 0; this.foe = fl; this.kickT = KT; this.did = false; this.o.userData.kk = this.fd < .5 || Math.random() < .3 ? 1 : 0; G.sfx('swing', this); return; }
+    this.want = 0; this.foe = t; if (t && this.td > 1.35) this.near_ = t.v > 2 ? 1 : .5; else this.swing();
   }
   swing() { const u = this.o.userData, p = this.foe, c = this.combo > 0 ? this.cn = (this.cn || 0) + 1 : this.cn = 0; this.near_ = 0; u.pk = p && p.stag > 0 ? c % 2 ? 3 : 2 : c % 2; this.punchT = PT; this.did = false; G.sfx('swing', this); }
   fight(dt, I) {
@@ -302,8 +304,8 @@ export class Player extends Actor {
     u.punch = this.punchT > 0 ? 1 - this.punchT / PT : null; u.guard = this.combo > 0 && this.v < 4;
   }
   land() {
-    let p = this.foe; if (!p || p.gone || p.down > 0 || p.o && !p.o.parent) return; const [x, z] = spotOf(p), dx = x - this.x, dz = z - this.z, d = hyp(dx, dz); if (d > 1.75) return; if (p.s) p = rouse(p); if (!p) return;
-    const s = Math.sin(this.h), k = Math.cos(this.h), u = this.o.userData; if (p.stag > 0) { p.hp = Math.max(0, p.hp - 24); p.o.userData.fl = 1.5; p.sx = s; p.sz = k; p.topple(); } else p.stagger(s, k, 24, u.pk === 2 ? -1 : u.pk === 1 ? .5 : 0); G.sfx('thud', p); G.shake = Math.max(G.shake, .07); const cop = G.cops.includes(p); crime(!p.hp ? cop ? 50 : 38 : cop ? 40 : 12, cop); scare(this.x, this.z, 14);
+    let p = this.foe; if (!p || p.gone || p.down > 0 || p.o && !p.o.parent) return; const [x, z] = spotOf(p), dx = x - this.x, dz = z - this.z, d = hyp(dx, dz); if (d > (p.s ? 2.3 : 1.75)) return; if (p.s) p = rouse(p); if (!p) return;
+    const s = Math.sin(this.h), k = Math.cos(this.h), u = this.o.userData; if (p.stay) { shove(p, s, k); G.shake = Math.max(G.shake, .07); scare(this.x, this.z, 14); return; } if (p.stag > 0) { p.hp = Math.max(0, p.hp - 24); p.o.userData.fl = 1.5; p.sx = s; p.sz = k; p.topple(); } else p.stagger(s, k, 24, u.pk === 2 ? -1 : u.pk === 1 ? .5 : 0); G.sfx('thud', p); G.shake = Math.max(G.shake, .07); const cop = G.cops.includes(p); crime(!p.hp ? cop ? 50 : 38 : cop ? 40 : 12, cop); scare(this.x, this.z, 14);
   }
   // dövüşürken hedefe döner, aradaki uzaklığı vuruşa göre ayarlar
   footwork(dt) {
@@ -323,7 +325,7 @@ export class Player extends Actor {
     this.busy -= dt; this.hurtT += dt; this.arm(dt, I); if (this.hurtT > 6 && this.hp < 60 && !this.dead) this.hp = Math.min(60, this.hp + dt * 5);
     if (this.car) { const c = this.car; if (!this.dead) { c.thr = I.thr; c.steer = I.steer; c.hb = I.jump; if (I.use && this.busy < 0) this.leave(); } else { c.thr = 0; c.hb = true; } if (c.sink > 1.4 || (c.burn && c.burn < .8 && !this.dead && G.time > this.safe)) this.leave(true); this.x = c.x; this.z = c.z; this.y = c.y; this.h = c.h; return; }
     if (this.down > 0) { this.tick(dt); return; } if (this.dead) { this.move(0, 0, 0, dt); this.tick(dt); return; }
-    const m = Math.min(1, hyp(I.mx, I.mz)), sw = false, aim = this.aiming && !sw, sp = m > .1 ? (sw ? 2.6 : aim ? (I.aim ? 2.5 : 3.4) : I.run ? 7.2 : 3.6) * (m > .8 ? 1 : m) : 0; const fw = this.gun ? null : this.footwork(dt); if (this.near_ > 0 && fw != null) this.move(Math.sin(fw), Math.cos(fw), 6.4, dt, fw); else this.move(I.mx, I.mz, this.kickT > 0 ? 0 : this.punchT > 0 ? sp * .3 : sp, dt, aim ? G.yaw : fw);
+    const m = Math.min(1, hyp(I.mx, I.mz)), sw = false, aim = this.aiming && !sw, sp = m > .1 ? (sw ? 2.6 : aim ? (I.aim ? 2.5 : 3.4) : I.run ? 7.2 : 3.6) * (m > .8 ? 1 : m) : 0; const fw = this.gun ? null : this.footwork(dt); const q = this.foe, ko = this.punchT > 0 && !this.did && q && !q.gone && q.v > 2 && hyp(q.x - this.x, q.z - this.z) > .95; if ((this.near_ > 0 || ko) && fw != null) this.move(Math.sin(fw), Math.cos(fw), q.v > 2 ? 7.6 : 6.4, dt, fw); else this.move(I.mx, I.mz, this.kickT > 0 ? 0 : this.punchT > 0 ? sp * .3 : sp, dt, aim ? G.yaw : fw);
     for (const c of G.cars) { if (Math.abs(c.x - this.x) + Math.abs(c.z - this.z) > 7 || this.jy > 1.2) continue; const s = Math.sin(c.h), k = Math.cos(c.h), dx = this.x - c.x, dz = this.z - c.z, f = clamp(dx * s + dz * k, -c.s.L + .8, c.s.L - .8), ex = dx - s * f, ez = dz - k * f, l = hyp(ex, ez), R = c.s.w + .32; if (l < R) { this.x += ex / (l || 1) * (R - l); this.z += ez / (l || 1) * (R - l); } }
     if (I.jump && this.jy <= 0 && !sw) { this.jv = 5.6; this.jy = .01; } if (this.jy > 0) { this.jv -= 15 * dt; this.jy = Math.max(0, this.jy + this.jv * dt); this.o.userData.vy = this.jv; if (!this.jy) { this.o.userData.land = .3; G.sfx('step', this); } }
     this.fight(dt, I); this.tick(dt, sw ? 'swim' : this.jy > .02 ? 'air' : 'walk'); this.o.position.y += this.jy; if (I.use && this.busy < 0) { const c = this.near(); if (c) this.enter(c); }

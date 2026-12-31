@@ -23,6 +23,8 @@ Kurulum gerekmez. Bilgisayarda klavye ve fareyle, telefonda dokunmatik düğmele
 | R | Mermi doldur, arabada radyo |
 | H, C | Arabada korna, kamera |
 | M | Harita, duraklat |
+| Haritada tekerlek, + ve −, sürükleme | Yaklaş, uzaklaş, gez (telefonda iki parmak) |
+| Haritada tıklama | İşaret koy ya da kaldır; mor çizgi işarete götürür |
 
 ## Kendi bilgisayarında çalıştırma
 

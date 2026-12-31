@@ -99,12 +99,20 @@ export function field(x, z) {
   if (fields.size > 40) fields.delete(fields.keys().next().value); fields.set(k, F); return F;
 }
 export const pickToward = (x, z) => n => { const F = field(x, z), m = endOf(n); let b = null, bs = 1e9; for (const q of m.out) { const o = q.d > 0 ? q.e.b : q.e.a, f = F.t.p.t / F.t.e.L, s = (q.e === F.t.e ? cost(q) * (q.d > 0 ? f : 1 - f) : F.D[o] + cost(q)) + (same(q, n) ? 60 : 0) + Math.abs(turnOf(n, q)) * 2; if (s < bs) { bs = s; b = q; } } return b; };
-// harita üzerindeki rota çizgisi
-export function route(x, z, h, tx, tz) {
-  const F = field(tx, tz), s = nearEdge(x, z), r = [[x, z]], te = F.t; if (s.e === te.e) { sub(r, s.e, s.p.t, te.p.t); r.push([tx, tz]); return r; }
-  const back = s.p.dx * Math.sin(h) + s.p.dz * Math.cos(h) < 0, A = F.D[s.e.a] + s.p.t + (back ? 0 : 25), B = F.D[s.e.b] + s.e.L - s.p.t + (back ? 25 : 0); let n = A < B ? s.e.a : s.e.b; sub(r, s.e, s.p.t, A < B ? 0 : s.e.L);
-  for (let k = 0; k < 90; k++) { const q = F.nx[n]; if (!q) break; if (q.e === te.e) { sub(r, q.e, q.d > 0 ? 0 : q.e.L, te.p.t); break; } sub(r, q.e, q.d > 0 ? 0 : q.e.L, q.d > 0 ? q.e.L : 0); n = q.d > 0 ? q.e.b : q.e.a; } r.push([tx, tz]); return r;
+// yol yüzeyinin yüksekliği: altgeçitte tünelin, köprüde tabliyenin üstü
+export const yolY = (e, X, Z) => { if (e.k === -1) { const a = altAt(X, Z); return a ? a.y + .03 : land(X, Z); } return e.k ? Math.max(land(X, Z), deckY(X, Z) + .03) : land(X, Z); };
+// rotanın başladığı yol: yükseklik (köprünün üstü mü altı mı) ve arabada yön de hesaba katılır
+function startEdge(x, z, h, y, car) { let b = null; const s = Math.sin(h), c = Math.cos(h); for (const r of [40, 120, 1500, 6000]) { for (const e of edgesNear(x, z, r)) { const p = proj(e, x, z), a = p.dx * s + p.dz * c, g = at(e, 1, p.t), q = p.q + Math.min(40, Math.max(0, Math.abs(yolY(e, g.x, g.z) - y) - 1) * 5) + (car ? (1 - Math.abs(a)) * 9 + (e.o && a < 0 ? 6 : 0) : 0); if (!b || q < b.q) b = { q, e, p, a }; } if (b) break; } return b; }
+/* rota: yol parçaları dizisi { e, d, a, b } (a'dan b'ye, kenar üzerindeki metre). y verilmezse yalnız zemindeki yollardan başlar */
+export function legs(x, z, h, tx, tz, y, car) {
+  const F = field(tx, tz), te = F.t, r = [], add = (e, a, b) => r.push({ e, d: a <= b ? 1 : -1, a, b }); let n;
+  if (y === undefined) { const s = nearEdge(x, z); if (s.e === te.e) { add(s.e, s.p.t, te.p.t); return r; } const back = s.p.dx * Math.sin(h) + s.p.dz * Math.cos(h) < 0, A = F.D[s.e.a] + s.p.t + (back ? 0 : 25), B = F.D[s.e.b] + s.e.L - s.p.t + (back ? 25 : 0); n = A < B ? s.e.a : s.e.b; add(s.e, s.p.t, A < B ? 0 : s.e.L); }
+  else { const s = startEdge(x, z, h, y, car), e = s.e, t = s.p.t, L = e.L || 1, u = car ? 40 : 0, up = s.a < 0 ? u : 0, dn = s.a < 0 ? 0 : u, cu = cost({ e, d: 1 }) / L, cd = cost({ e, d: -1 }) / L, A = F.D[e.a] + cd * t + dn, B = F.D[e.b] + cu * (L - t) + up;
+    if (e === te.e) { const q = te.p.t - t, C = q > 0 ? cu * q + up : -cd * q + dn; if (C <= A && C <= B) { add(e, t, te.p.t); return r; } } n = A < B ? e.a : e.b; add(e, t, A < B ? 0 : e.L); }
+  for (let k = 0; k < 4000; k++) { const q = F.nx[n]; if (!q) break; if (q.e === te.e) { add(q.e, q.d > 0 ? 0 : q.e.L, te.p.t); break; } add(q.e, q.d > 0 ? 0 : q.e.L, q.d > 0 ? q.e.L : 0); n = q.d > 0 ? q.e.b : q.e.a; } return r;
 }
+// harita üzerindeki rota çizgisi
+export function route(x, z, h, tx, tz, y, car) { const r = [[x, z]], l = legs(x, z, h, tx, tz, y, car); for (const q of l) sub(r, q.e, q.a, q.b); r.push([tx, tz]); r.legs = l; return r; }
 function sub(r, e, a, b) { const p = at(e, 1, a); r.push([p.x, p.z]); if (a < b) { for (let k = 0; k < e.s.length; k++) if (e.s[k] > a && e.s[k] < b) r.push(e.p[k]); } else for (let k = e.s.length - 1; k >= 0; k--) if (e.s[k] < a && e.s[k] > b) r.push(e.p[k]); const q = at(e, 1, b); r.push([q.x, q.z]); }
 // arazi üçgenlerinin kırıldığı yerlerde bölünmüş doğru parçası
 export function seams(a, b) { const g = MAP.GS, T = [0, 1], f = (p, q) => { if (Math.abs(q - p) < 1e-6) return; const lo = Math.min(p, q), hi = Math.max(p, q); for (let k = Math.ceil(lo / g); k * g < hi; k++) T.push((k * g - p) / (q - p)); }; f(a[0], b[0]); f(a[1], b[1]); f(a[0] - a[1], b[0] - b[1]); return T.sort((x, y) => x - y).filter((t, i) => !i || t - T[i - 1] > 1e-4).map(t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }

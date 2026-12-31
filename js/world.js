@@ -8,7 +8,7 @@ import { makeUlus } from './ulus.js';
 import { makeDetay, pigeons } from './detay.js';
 import { makeUzak } from './uzak.js';
 import { makeSimge } from './simge.js';
-import { MAP, SECN, secI, secJ, secVar, secLoad, secRas, secUnras, secMesh, secCurb, land, slope, cls, ground, N as ND, E, PE, at, proj, nearEdge, seams, strip, lanes, inPoly, streetAt, onDeck, deckY, inMap, altAt, under } from './harita.js';
+import { MAP, SECN, secI, secJ, secVar, secLoad, secRas, secUnras, secMesh, secCurb, land, slope, cls, ground, N as ND, E, PE, at, proj, nearEdge, seams, strip, lanes, inPoly, streetAt, onDeck, deckY, inMap, altAt, under, yolY } from './harita.js';
 export { ground, land, under as altta };
 export const SEA = -99;
 const R = rng(1923);
@@ -209,7 +209,7 @@ export function build(scene) {
 
   /* yol çizgileri, yaya geçitleri, tekerlek izleri */
   let w0 = 0, w1 = 1e9; // işlenen yol parçası
-  const yolY = (e, X, Z) => { if (e.k === -1) { const a = altAt(X, Z); return a ? a.y + .03 : land(X, Z); } return e.k ? Math.max(land(X, Z), deckY(X, Z) + .03) : land(X, Z); }, kat = (e, t) => { if (!e.k) return 0; const q = at(e, 1, t); return Math.abs(yolY(e, q.x, q.z) - land(q.x, q.z)); };
+  const kat = (e, t) => { if (!e.k) return 0; const q = at(e, 1, t); return Math.abs(yolY(e, q.x, q.z) - land(q.x, q.z)); };
   const rib = (mat, e, t0, t1, off, w, y, uv) => { t0 = Math.max(t0, w0); t1 = Math.min(t1, w1); if (t1 - t0 < .05) return; const P = strip(e, t0, t1, off); let s = 0; for (let k = 0; k + 1 < P.length; k++) { const a = P[k], b = P[k + 1], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * w / 2, nz = (b[0] - a[0]) / l * w / 2, V = (p, q) => { const X = p[0] + nx * q, Z = p[1] + nz * q; return [X, yolY(e, X, Z) + y, Z]; }; G(mat, a[0], a[1]).quad(V(a, 1), V(b, 1), V(b, -1), V(a, -1), '#fff', uv ? [[0, s], [0, s + l], [1, s + l], [1, s]] : [[s / 2, .1], [(s + l) / 2, .1], [(s + l) / 2, .1 + w / 2], [s / 2, .1 + w / 2]]); s += l; } };
   const dash = (e, a, b, off, on, gap, w) => { for (let t = a; t < b - on * .5; t += on + gap) rib('paint', e, t, Math.min(b, t + on), off, w, .012); };
   const marks = e => { const ca = ND[e.a].c, cb = ND[e.b].c; if (ca >= 0 && ca === cb && e.L < 40) return; const big = e.w > 5.5 || e.c === 'primary', deg = n => ND[n].out.length > 2 || ND[n].c >= 0, A = deg(e.a) ? e.ta + (e.w > 3.5 && e.L > 40 ? 5.2 : 1) : 1, B = e.L - (deg(e.b) ? e.tb + (e.w > 3.5 && e.L > 40 ? 5.2 : 1) : 1);

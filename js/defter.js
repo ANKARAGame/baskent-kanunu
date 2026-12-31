@@ -94,7 +94,7 @@ export function defter(K) {
       while (t.hp > 45 && !t.burn && !t.dead && !t.sink) { sure += G.dt; S.target = t; S.objective = 'Cevat’ın arabasını çarparak durdur'; S.extra = { label: 'Cevat’ın arabası', v: (t.hp - 45) / (hp0 - 45) }; if (!kor && sure > 9) { kor = takip('#4a4d54', 24, 1); if (kor) talk('Deniz', 'Koruması da peşimde.'); } far = dist(t) > 280 ? far + G.dt : 0; if (far > 8) fail('Cevat kaçtı'); yield; }
       S.extra = null; S.target = null; t.ai = null; t.driver = null; t.hb = true; t.god = !t.dead; t.burn = 0; birak([kor]); talk('Cevat', 'Sen kiminle uğraştığını biliyor musun?'); let x = t.x + Math.cos(t.h) * 2.1, z = t.z - Math.sin(t.h) * 2.1; for (let i = 0; i < 6; i++) { const k = hit(x, z, .5); if (!k) break; x += k.nx * k.d; z += k.nz * k.d; } const cev = keep(new Haydut(x, z, 'm5', false));
       yield* dovus([cev], { x, z }, 'Cevat’ı etkisiz hale getir', 'Cevat kaçtı'); cev.remove(); K.gizle('cevat'); G.sfx('cash'); yield* say(['Cevat', 'Tamam! Tamam, geliyorum. Vurma.'], ['Deniz', 'Bin arabaya. Adliyeye gidiyoruz.']);
-      for (;;) { yield* reach(sp('adliye'), 'Cevat’ı arabayla adliyeye götür', { r: 8, slow: true }); if (P().car) break; S.objective = 'Adliyeye arabayla gel'; yield; }
+      for (;;) { yield* reach(sp('adliye'), 'Cevat’ı arabayla adliyeye götür', { r: 8, slow: true }); if (P().car && !P().car.s.iki) break; S.objective = 'Adliyeye arabayla gel'; yield; }
       yield* say(['Nazlı', 'Gördüm, içeri aldılar. Defterdeki bütün borçlar silindi. Ulus’un, Kale’nin... Seninki de.'], ['Deniz', 'Bu şehirde ilk defa borçsuz geziyorum.'], ['Nazlı', 'Alışırsın. Çaya bekleriz.']);
     } },
   ];

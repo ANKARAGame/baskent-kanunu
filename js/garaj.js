@@ -7,7 +7,7 @@ import { G, Car } from './sim.js';
 import { S } from './missions.js';
 const $ = i => document.getElementById(i), lira = v => '₺' + Math.round(v).toLocaleString('tr-TR');
 
-export const FIYAT = { klasik: 2500, sedan: 4500, van: 5000, taxi: 6000, pickup: 7000, sport: 15000 };
+export const FIYAT = { klasik: 2500, motor: 3500, sedan: 4500, van: 5000, taxi: 6000, pickup: 7000, sport: 15000 };
 const PARCA = [['Motor', 'Daha çabuk hızlanır, daha yüksek hıza çıkar', [1500, 3000, 6000]], ['Lastik', 'Virajda ve karda daha iyi tutunur', [800, 1600, 3200]], ['Zırh', 'Çarpmalardan daha az hasar alır', [1200, 2400, 4800]]], BOYA = 150;
 export const EV = {
   ev1: { ad: 'Kolej’de daire', yer: 'Kolej', fiyat: 6000, alt: 'Merkezde, küçük ve derli toplu bir daire.' },

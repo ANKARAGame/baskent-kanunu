@@ -2,10 +2,11 @@
 import { kar } from './kis.js';
 import { person, ready } from './insan.js';
 import { REF } from './world.js';
+import { motoModel, OTUR } from './moto.js';
 import { DVERT, DFRAG, DCUT, DGLASS, DCOL, DNORM, dmgU, trimMat } from './hasar.js';
 import { T, Geo, mat4, PI, col, tex, pick, lerp, clamp, smooth } from './util.js';
 
-/* w: yarı genişlik, L: yarı boy */
+/* w: yarı genişlik, L: yarı boy, iki: iki tekerlekli */
 export { pose } from './anim.js';
 export const SPEC = {
   sedan: { name: 'Bozkır 1.6', w: .92, L: 2.25, wb: 2.7, vmax: 38, acc: 9.5, grip: 7, mass: 1.2, wr: .34, wz: [1.4, -1.35] },
@@ -16,6 +17,7 @@ export const SPEC = {
   van: { name: 'Kervan', w: 1, L: 2.5, wb: 3.1, vmax: 31, acc: 7, grip: 6, mass: 1.9, wr: .36, wz: [1.65, -1.6] },
   dolmus: { name: 'Dolmuş', w: 1, L: 2.5, wb: 3.1, vmax: 31, acc: 7, grip: 6, mass: 1.9, wr: .36, wz: [1.65, -1.6] },
   otobus: { name: 'Belediye Otobüsü', w: 1.25, L: 5.05, wb: 5.7, vmax: 25, acc: 4.6, grip: 6, mass: 5, wr: .48, wz: [3.15, -2.55] },
+  motor: { name: 'Poyraz 400', w: .36, L: 1.05, wb: 2.4, vmax: 50, acc: 15, grip: 11, mass: .3, wr: .3, wz: [.74, -.68], iki: 1 },
   police: { name: 'Polis Aracı', w: .94, L: 2.3, wb: 2.75, vmax: 47, acc: 14, grip: 8.5, mass: 1.45, wr: .35, wz: [1.42, -1.38] },
 };
 export const PAINT = ['#a81f16', '#e9e8e4', '#15171a', '#1f4f6e', '#8d9498', '#c9891a', '#2b5a45', '#571722', '#a5937c', '#16305c'];
@@ -104,7 +106,7 @@ if(uRon>.5&&gl_FrontFacing){vec3 rw=inverseTransformDirection(reflect(-geometryV
 }
 const DARK = '#0b0c0d';
 // sürücü kalça noktası: [y, z]
-export const SEAT = { sedan: [.6, -.28], taxi: [.6, -.28], police: [.6, -.28], klasik: [.56, -.3], sport: [.38, -.5], pickup: [.94, -.28], van: [1.02, .62], dolmus: [1.02, .62], otobus: [1.22, 3.75] };
+export const SEAT = { sedan: [.6, -.28], taxi: [.6, -.28], police: [.6, -.28], klasik: [.56, -.3], sport: [.38, -.5], pickup: [.94, -.28], van: [1.02, .62], dolmus: [1.02, .62], otobus: [1.22, 3.75], motor: OTUR };
 // iç zemin yüksekliği: koltuğun ve gövde altının üstünde, ayaklar buraya basar
 export const zemin = type => { const st = SHAPE[type].st; return Math.max(st[Math.floor(st.length / 2)][1] + .08, SEAT[type][0] - .36); };
 function shape(type) {
@@ -135,6 +137,7 @@ function shape(type) {
   return geos[type] = { far: far.build(), body: g, D: D.build(), M: M.build(), I: I.build(), wheel: w.build(), roof: S.roof };
 }
 export function carModel(type, color, glow) {
+  if (type === 'motor') return motoModel(color, glow);
   const g = shape(type), s = SPEC[type], o = new T.Group(), body = new T.Group(); o.add(body);
   mats.trim ||= trimMat(); mats.wheel ||= kar(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .45 }), 1);
   const paint = paintMat(type, color), mk = (geo, m, sh) => { const x = new T.Mesh(geo, m); x.castShadow = sh; x.receiveShadow = true; body.add(x); return x; };

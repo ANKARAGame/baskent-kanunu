@@ -78,7 +78,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.</pre></details>
 <h3>Ziyaret sayacı</h3>
-<p>Ziyaretleri <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a> çerez kullanmadan sayar.</p>
+<p>Ziyaretleri <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a> çerez kullanmadan sayar. Oyna’ya ilk basıldığında tarayıcıya yalnız “sayıldı” işareti konur, böylece aynı oyuncu yeniden yeni sayılmaz. İşarette kişiye özel bilgi yoktur.</p>
 <h3>Kurgu</h3>
 <p>Kişiler, olaylar, işletmeler, bankalar, araçlar ve markalar kurgudur. Gerçek sokak ve yapı adları yalnız yer göstermek için kullanıldı. Bu yerlerin ve kurumların oyunla bir bağı yoktur.</p>
 </section>
@@ -86,13 +86,20 @@ THE SOFTWARE.</pre></details>
 <script>
 window.goatcounter = { path: '/baskent-kanunu', title: 'Başkent Kanunu' };
 // Oynama süresi: menü ve duraklatma kapalı, sekme öndeyken geçen saniyeler. Her eşik bir kez sayılır.
+// Yeni oyuncu: bu tarayıcıda ilk oynayışta bir kez; yalnız "sayıldı" işareti saklanır, kimlik üretilmez.
 {
   const esik = [1, 5, 15, 30, 60, 120], kapali = id => document.getElementById(id).hidden;
-  let sure = 0, son = performance.now();
+  const isaret = 'baskent-kanunu-sayildi';
+  let sure = 0, son = performance.now(), yeni = false;
+  try { yeni = !localStorage.getItem(isaret); } catch { /* saklama kapalıysa sayılmaz */ }
   const sayac = setInterval(() => {
     const t = performance.now(), dt = Math.min((t - son) / 1000, 2); son = t;
     if (document.hidden || !kapali('load') || !kapali('menu') || !kapali('pause')) return;
     sure += dt;
+    if (yeni && window.goatcounter?.count) {
+      yeni = false;
+      try { localStorage.setItem(isaret, '1'); window.goatcounter.count({ path: 'baskent-kanunu-yeni-oyuncu', title: 'Başkent Kanunu: yeni oyuncu', event: true }); } catch { /* sayaç oyunu etkilemesin */ }
+    }
     if (sure < esik[0] * 60 || !window.goatcounter?.count) return;
     const dk = esik.shift();
     try { window.goatcounter.count({ path: `baskent-kanunu-${dk}dk`, title: `Başkent Kanunu: ${dk} dakika oynadı`, event: true }); } catch { /* sayaç oyunu etkilemesin */ }

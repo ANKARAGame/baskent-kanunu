@@ -57,7 +57,7 @@ THE SOFTWARE.
 
 Ziyaret sayacı
 
-Ziyaretleri GoatCounter (https://www.goatcounter.com) çerez kullanmadan sayar.
+Ziyaretleri GoatCounter (https://www.goatcounter.com) çerez kullanmadan sayar. Oyna'ya ilk basıldığında tarayıcıya yalnız "sayıldı" işareti konur, böylece aynı oyuncu yeniden yeni sayılmaz. İşarette kişiye özel bilgi yoktur.
 
 Kurgu
 

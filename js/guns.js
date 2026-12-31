@@ -1,4 +1,5 @@
 // Silahlar: modeller, isabet hesabı, yerdeki silahlar ve mermi izleri
+import { kar } from './kis.js';
 import { T, clamp, hyp, PI, pick, angDiff, Geo, mat4 } from './util.js';
 import { world, hit, ground, blocked } from './world.js';
 import { G, puff, sparks, crime, scare } from './sim.js';
@@ -49,7 +50,7 @@ function build(k) { // namlu +z, kabza başlangıç noktasında; pahlı profille
   if (k !== 'tabanca') for (let i = 2; i < g.p.length; i += 3) if (g.p[i] < -.07) g.p[i] = -.07 + (g.p[i] + .07) * .7; const o = g.build(); o.setAttribute('aRM', new T.Float32BufferAttribute(rm.flat(), 2)); return o;
 }
 export function gunMesh(k) {
-  if (!mat) { mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.25 }); mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRM;varying vec2 vRM;varying vec3 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM=aRM;vL=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRM;varying vec3 vL;float gh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}').replace('#include <roughnessmap_fragment>', 'float gn=gh(floor(vL*900.)),gw=sin(vL.z*160.+sin(vL.z*37.+vL.y*90.)*2.2+vL.y*420.);float roughnessFactor=clamp(vRM.x+(gn-.5)*.12,.05,1.);float isW=step(vRM.y,.01)*step(vRM.x,.5);diffuseColor.rgb*=1.+isW*gw*.2+(gn-.5)*.1;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vRM.y;'); }; }
+  if (!mat) { mat = kar(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.25 }), 1); mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRM;varying vec2 vRM;varying vec3 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM=aRM;vL=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRM;varying vec3 vL;float gh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}').replace('#include <roughnessmap_fragment>', 'float gn=gh(floor(vL*900.)),gw=sin(vL.z*160.+sin(vL.z*37.+vL.y*90.)*2.2+vL.y*420.);float roughnessFactor=clamp(vRM.x+(gn-.5)*.12,.05,1.);float isW=step(vRM.y,.01)*step(vRM.x,.5);diffuseColor.rgb*=1.+isW*gw*.2+(gn-.5)*.1;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vRM.y;'); }; }
   const m = new T.Mesh(geo[k] ||= build(k), mat); m.castShadow = m.receiveShadow = true; return m;
 }
 

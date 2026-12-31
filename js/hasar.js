@@ -1,5 +1,6 @@
 // Araç hasarı: çöken gövde, açılıp kopan kaput, kapı, bagaj ve tamponlar, çatlayan camlar.
 // Göçük köşe gölgelendiricisinde hesaplanır; hasarsız araç fazladan çizim yapmaz, parçalar ilk çarpmada bir kez kurulur.
+import { kar } from './kis.js';
 import { T, Geo, clamp, lerp, damp, hyp, PI } from './util.js';
 import { ground } from './harita.js';
 
@@ -28,7 +29,7 @@ const Z4 = () => ({ value: new T.Vector4() }), Z2 = () => ({ value: new T.Vector
 export const dmgU = (F, B, w) => ({ uDa: Z4(), uDb: Z2(), uDm: { value: new T.Vector4(F, B, w, 0) }, uB1: Z4(), uB2: Z2(), uSh: Z4() });
 // plaka, tampon, çamurluk içi gibi sabit parçaların malzemesi de aynı göçüğü izler
 export function trimMat(U) {
-  const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .25, side: T.DoubleSide }); U ||= dmgU(1, -1, 1);
+  const m = kar(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .25, side: T.DoubleSide }), 1); U ||= dmgU(1, -1, 1);
   m.onBeforeCompile = s => { for (const k of ['uDa', 'uDb', 'uDm', 'uB1']) s.uniforms[k] = U[k]; s.uniforms.uKap = U.uKap || { value: new T.Vector2(9, 9) }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;' + DVERT).replace('#include <begin_vertex>', 'vO=position;vK=0.;vec3 transformed=dent(position);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;uniform vec4 uDm,uB1;uniform vec2 uKap;').replace('#include <color_fragment>', '#include <color_fragment>\nif(uDm.w>.5&&vO.z<uKap.x&&vO.z>uKap.y&&abs(vO.x)>uDm.z-.01&&vO.y>.55&&(vO.x>0.?uB1.z:uB1.w)>.5)discard;'); };
   m.customProgramCacheKey = () => 'arabaek'; return m;
 }

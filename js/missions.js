@@ -1,4 +1,5 @@
 // Görevler: her görev adım adım ilerleyen bir üreteç (generator)
+import { kar } from './kis.js';
 import { T, clamp, hyp, PI, pick, angDiff } from './util.js';
 import { world, ground, hit } from './world.js';
 import { E, N, at, lanes, endOf, cls, route as way } from './harita.js';
@@ -74,7 +75,7 @@ export const LIST = [
     let run = 0; const way2 = reach(s.depo, 'Eski depodaki minibüse ulaş', { r: 7, slow: true }); while (!way2.next().done) { const old = run; run += G.dt; if (old < 35 && run >= 35) { ease(3); talk('Rıza', 'Yanlış ihbar yaptırdım, helikopter dönüyor. Durma!'); } if (old < 75 && run >= 75) { ease(2); talk('Rıza', 'Ekiplerin çoğu seni kaybetti. Az kaldı!'); } yield; } setStars(0); yield* say(['Rıza', 'Başardın evlat. Ankara bugünü unutmaz.'], ['Deniz', 'Ben de unutmam. Minibüs kalsın, ben buradayım.']);
   } },
 ];
-function bagMesh(x, z) { const o = new T.Mesh(new T.BoxGeometry(.75, .4, .4), new T.MeshStandardMaterial({ color: '#7a4a2a', emissive: '#e8a72c', emissiveIntensity: .35 })); o.position.set(x, ground(x, z) + .5, z); G.scene.add(o); return { x, z, remove() { G.scene.remove(o); } }; }
+function bagMesh(x, z) { const o = new T.Mesh(new T.BoxGeometry(.75, .4, .4), kar(new T.MeshStandardMaterial({ color: '#7a4a2a', emissive: '#e8a72c', emissiveIntensity: .35 }), 1)); o.position.set(x, ground(x, z) + .5, z); G.scene.add(o); return { x, z, remove() { G.scene.remove(o); } }; }
 
 export const skip = () => { if (S.say && !S.say.t) ui.skip = true; };
 export const next = () => LIST.find(m => !S.done.has(m.id));

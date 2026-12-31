@@ -1,4 +1,5 @@
 // Gerçekçi insan modelleri: hazır pişirilmiş vücut, kıyafet, saç; ışık geçiren deri; üç ayrıntı düzeyi
+import { kar } from './kis.js';
 import { T } from './util.js';
 const F = new Map(), AT = { pos: ['position', Uint16Array, 4, 3, 1], no: ['normal', Int8Array, 4, 3, 1], uv: ['uv', Uint16Array, 2, 2, 1], si: ['skinIndex', Uint8Array, 4, 4, 0], sw: ['skinWeight', Uint8Array, 4, 4, 1], bl: ['aBlink', Int8Array, 4, 3, 1], tk: ['aTalk', Int8Array, 4, 3, 1], sm: ['aSmile', Int8Array, 4, 3, 1], mi: ['aMisc', Uint8Array, 4, 4, 1] };
 const img = (u, srgb) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const t = new T.Texture(i); if (srgb) t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; ok(t); }; i.onerror = () => no(new Error('resim ' + u)); i.src = u; });
@@ -14,7 +15,7 @@ export const ready = k => F.has(k);
 export const TIME = { value: 0 };
 function mat(f, M, u) {
   const a = M.alpha, m = new T.MeshPhysicalMaterial({ map: a ? f.al : f.map, normalMap: a ? null : f.nm, normalScale: new T.Vector2(.9, -.9), roughness: 1, metalness: 0, side: a ? T.DoubleSide : T.FrontSide, alphaTest: a ? .32 : 0, ...(a ? {} : { sheen: .0 }) });
-  if (a) m.alphaToCoverage = false; m.onBeforeCompile = s => {
+  kar(m, 1); if (a) m.alphaToCoverage = false; m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u, { uLo: { value: new T.Vector3(...M.lo) }, uSz: { value: new T.Vector3(...M.sz) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aBlink,aTalk,aSmile;attribute vec4 aMisc;uniform vec3 uLo,uSz,uFace;varying vec4 vMi;varying vec3 vRest;').replace('#include <begin_vertex>', 'vec3 transformed=position*uSz+uLo+(aBlink*uFace.x+aTalk*uFace.y+aSmile*uFace.z)*.03;vMi=aMisc;vRest=transformed;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMi;varying vec3 vRest;uniform vec3 uTint;uniform float uPolis;float sssK;')

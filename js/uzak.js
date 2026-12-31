@@ -1,4 +1,5 @@
 // Uzak görünüm: henüz kurulmamış parçaların sade zemini ve bina kutuları, haritanın dışındaki mahalleler, tepeler
+import { kar } from './kis.js';
 import { T, rng, pick, clamp, smooth, hyp, PI, col, canvas, mat4, photo } from './util.js';
 import { MAP, SECN, land, slope, inMap, silOf, E } from './harita.js';
 import { LAY } from './bina.js';
@@ -8,7 +9,7 @@ export function makeUzak({ scene, M, geo, leaf }) {
   /* bütün şehrin kuş bakışı resmi: yollar ve yeşil alanlar uzaktan da görünsün */
   const cv = canvas(W, H, g => { g.fillStyle = '#a39c8c'; g.fillRect(0, 0, W, H); for (let i = 0; i < 9000; i++) { g.fillStyle = pick(['rgba(140,150,104,.35)', 'rgba(190,180,160,.4)', 'rgba(120,112,100,.25)'], R); const r = 3 + R() * 14; g.beginPath(); g.ellipse(R() * W, R() * H, r, r * .6, R() * 3, 0, 7); g.fill(); }
     g.scale(sc, sc); g.translate(-X0, -Z0); g.fillStyle = '#7f8c56'; for (const p of MAP.green) { g.beginPath(); for (let i = 0; i < p.length; i += 2) g[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); g.fill(); } g.lineCap = g.lineJoin = 'round'; for (const [c, a] of [['#b5afa3', 5], ['#66666a', 0]]) { g.strokeStyle = c; for (const e of E) { if (e.k === -1) continue; g.lineWidth = Math.max(6, e.w * 2 + a); g.beginPath(); e.p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0], q[1])); g.stroke(); } } });
-  const map = new T.CanvasTexture(cv); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; map.flipY = false; const zm = new T.MeshStandardMaterial({ map, roughness: 1 });
+  const map = new T.CanvasTexture(cv); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; map.flipY = false; const zm = kar(new T.MeshStandardMaterial({ map, roughness: 1 }), 7);
   /* bina kutusu: konum, ölçü ve renk örnek başına, cephe dokusu yakın binalarla aynı diziden */
   const bm = new T.MeshStandardMaterial({ roughness: .86, metalness: 0 }); bm.onBeforeCompile = s => { s.uniforms.fT = { value: M.uzak.userData.dizi };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aP;attribute vec4 aS;attribute vec4 aC;varying vec2 fU;varying float fL;varying vec3 fC;').replace('#include <beginnormal_vertex>', 'float ca=cos(aP.w),sa=sin(aP.w);vec3 objectNormal=vec3(normal.x*ca-normal.z*sa,normal.y,normal.x*sa+normal.z*ca);').replace('#include <begin_vertex>', 'vec3 lp=position*aS.xyz;vec3 transformed=vec3(aP.x+lp.x*ca-lp.z*sa,aP.y+lp.y,aP.z+lp.x*sa+lp.z*ca);float us=step(.5,normal.y);fU=vec2((abs(normal.x)>.5?lp.z:lp.x)/26.4+aC.w,lp.y/26.4);fL=mix(aS.w,9.,us);fC=mix(aC.rgb,aS.y<17.?vec3(.36,.13,.075):vec3(.3,.285,.26),us);');

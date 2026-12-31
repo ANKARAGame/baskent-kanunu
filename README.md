@@ -6,7 +6,7 @@ Ankara’ya döndün, borçların da seni bekliyor. Yürü, araba sür, taksi i�
 
 **Oyna:** https://angaracity.com/
 
-Kurulum gerekmez. Bilgisayarda klavye ve fareyle, telefonda dokunmatik düğmelerle oynanır. Oyun yavaş çalışırsa duraklatma ekranından grafik ayarını düşür.
+Kurulum gerekmez. Bilgisayarda klavye ve fareyle, telefonda dokunmatik düğmelerle oynanır. Oyun yavaş çalışırsa duraklatma ekranından grafik ayarını düşür. Aynı ekrandaki Mevsim ayarı kışı açar: kar yağar, şehir beyaza bürünür.
 
 ## Tuşlar
 

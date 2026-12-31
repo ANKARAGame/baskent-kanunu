@@ -7,6 +7,7 @@ import { makeOld, hull, evTop } from './eski.js';
 import { makeUlus } from './ulus.js';
 import { makeDetay, pigeons } from './detay.js';
 import { makeUzak } from './uzak.js';
+import { makeSimge } from './simge.js';
 import { MAP, SECN, secI, secJ, secVar, secLoad, secRas, secUnras, secMesh, secCurb, land, slope, cls, ground, N as ND, E, PE, at, proj, nearEdge, seams, strip, lanes, inPoly, streetAt, onDeck, deckY, inMap, altAt, under } from './harita.js';
 export { ground, land, under as altta };
 export const SEA = -99;
@@ -180,7 +181,7 @@ export function build(scene) {
   IMG.kesme = canvas(512, 512, g => { g.fillStyle = '#77705f'; g.fillRect(0, 0, 512, 512); for (let y = 0, r = 0; y < 512; r++) { const h = [64, 48, 80, 64, 96, 64, 96][r % 7]; for (let x = -((r * 53) % 90); x < 512;) { const w = 60 + R() * 70, v = 150 + R() * 80 | 0; for (const X of [x, x - 512, x + 512]) { g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(X + 2, y + 2, w - 4, h - 4); } x += w; } y += h; } g.globalCompositeOperation = 'multiply'; g.globalAlpha = .8; tile(g, 'beton', 512, 512, 1, 1); g.globalAlpha = 1; });
   M.sur = detail(new T.MeshStandardMaterial({ vertexColors: true, roughness: .92 }), 'kesme', .2, .8);
   { const C = canvas(256, 256, g => { g.fillStyle = '#6e675d'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const v = 90 + R() * 95 | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 16})`; g.beginPath(); g.ellipse(R() * 256, R() * 256, 2 + R() * 3, 1.5 + R() * 2.5, R() * 3, 0, 7); g.fill(); } }); M.balast = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: cTex(C, 1), normalMap: normalFrom(C, 2) }); }
-  M.ince = M.flat; world.mats = M; M.tunel = kar(M.road.clone(), 1); kar(M.road, 2); kar(M.walk, 5); // tünelin içine kar yağmaz
+  M.ince = M.flat; world.mats = M; M.tunel = kar(M.road.clone(), 1); M.saha = kar(M.road.clone(), 5); kar(M.road, 2); kar(M.walk, 5); // tünelin içine kar yağmaz
 
   let C = null;                                                 // kurulan parçanın ya da karonun torbası
   const G = (m, x, z) => { let k = m; if (!C.tile) { const cs = m === 'ince' ? 128 : 214; k += '|' + clamp(Math.floor((x - CS.x) / cs), 0, 4) + '|' + clamp(Math.floor((z - CS.z) / cs), 0, 4); } let g = C.ch.get(k); if (!g) C.ch.set(k, g = new Geo()); return g; };
@@ -194,7 +195,7 @@ export function build(scene) {
   /* zemin: yol, kaldırım, yaya bölgesi, çimen; köşe yükseklikleri araziden */
   { const S = 512, C = canvas(S, S, () => { }).getContext('2d'), H = canvas(S, S, () => { }).getContext('2d'); C.fillStyle = '#6d6860'; C.fillRect(0, 0, S, S); H.fillStyle = '#202020'; H.fillRect(0, 0, S, S); for (let j = 0; j < 16; j++) for (let i = 0; i < 8; i++) { const x = (i + (j % 2) * .5) * 64, y = j * 32, v = 178 + R() * 50 | 0, w = R() < .16; for (const X of [x, x - S]) { C.fillStyle = w ? `rgb(${v},${v * .8 | 0},${v * .7 | 0})` : `rgb(${v},${v - 3},${v - 9})`; C.fillRect(X + 1.5, y + 1.5, 61, 29); H.fillStyle = `rgb(${v},${v},${v})`; H.fillRect(X + 2, y + 2, 60, 28); } } C.globalCompositeOperation = 'multiply'; tile(C, 'beton', S, S, 1, 1); C.globalCompositeOperation = 'source-over'; M.ped = new T.MeshStandardMaterial({ vertexColors: true, roughness: .86, map: cTex(C.canvas, 1), normalMap: normalFrom(H.canvas, 1) }); }
   kar(M.ped, 5); M.dis = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: photo('beton') });
-  const UV = { road: 16, walk: 4, ped: 3.2, grass: 4 }, TI = { road: '#ffffff', walk: '#c6c0b5', ped: '#d9cfc0', grass: '#e2ead4' };
+  const UV = { road: 16, saha: 16, walk: 4, ped: 3.2, grass: 4 }, TI = { road: '#ffffff', saha: '#e4e1da', walk: '#c6c0b5', ped: '#d9cfc0', grass: '#e2ead4' };
   function* zemin(s) { const by = {}; for (const m of secMesh(s.d)) { (by[m.kind] ||= []).push(m); yield; }
     for (const kind in by) { const A = by[kind], n = A.reduce((a, m) => a + m.v.length / 2, 0), ni = A.reduce((a, m) => a + m.i.length, 0), p = new Float32Array(n * 3), no = new Int8Array(n * 4), u = new Float32Array(n * 2), c = new Uint8Array(n * 4), ix = n < 65536 ? new Uint16Array(ni) : new Uint32Array(ni), t = col(TI[kind]), s1 = UV[kind], dy = kind === 'road' ? 0 : .15, fl = kind === 'walk' || kind === 'ped'; let b = 0, q0 = 0;
       for (const { v, i, ox, oz } of A) { const l = v.length / 2; for (let j = 0; j < l; j++) { const k = b + j, x = v[j * 2] / 50 + ox, z = v[j * 2 + 1] / 50 + oz, q = slope(x, z), a = (fl ? .9 + .1 * Math.sin(x * .13) * Math.sin(z * .11) : 1) * 255; p[k * 3] = x; p[k * 3 + 1] = land(x, z) + dy; p[k * 3 + 2] = z; no[k * 4] = q[0] * 127; no[k * 4 + 1] = q[1] * 127; no[k * 4 + 2] = q[2] * 127; u[k * 2] = x / s1; u[k * 2 + 1] = -z / s1; c[k * 4] = t.r * a; c[k * 4 + 1] = t.g * a; c[k * 4 + 2] = t.b * a; c[k * 4 + 3] = 255; if (j % 2500 === 2499) yield; } for (let j = 0; j < i.length; j++) ix[q0 + j] = i[j] + b; b += l; q0 += i.length; yield; }
@@ -281,7 +282,7 @@ export function build(scene) {
     const bar = (x, z, h) => { const y = land(x, z); G('flat', x, z).add(new T.CylinderGeometry(.12, .34, .95, 4, 1), mat4(x, y + .47, z, 0, h + PI / 4, 0, 1, 1, 1), '#d8d4ca'); const g = G('flat', x, z), m = (a, b, w, hh, d, c) => g.add(new T.BoxGeometry(w, hh, d), new T.Matrix4().multiplyMatrices(mat4(x, y, z, 0, h, 0), mat4(0, b, a)), c); m(0, .25, 1.9, .5, .5, '#cfcabd'); m(0, .7, 1.9, .45, .24, '#cfcabd'); m(.125, .75, 1.7, .18, .01, '#c8392b'); m(-.125, .75, 1.7, .18, .01, '#c8392b'); };
     for (const { a, dx, dz, L, nx, nz } of RG) for (let t = 2; t < L; t += 2) { const x = a[0] + dx * t + nx * 2.2, z = a[1] + dz * t + nz * 2.2; if (ic(s, x, z) && cls(x, z) === 0) { bar(x, z, Math.atan2(nx, nz)); post(x, z, 1, 1.2); } }
   }
-  world.hitAt = (x, z) => hit(x, z, .2); const det = makeDetay({ G, M, R: RB, add, hit, post, poly, world, nearSpot, scene });
+  world.hitAt = (x, z, r = .2) => hit(x, z, r); const det = makeDetay({ G, M, R: RB, add, hit, post, poly, world, nearSpot, scene });
 
   function durak(x, z, h) { if (nearSpot(x, z, 9)) return; const y = ground(x, z), g = G('flat', x, z), m = (a, b, c, w, hh, d, cl) => g.add(new T.BoxGeometry(w, hh, d), new T.Matrix4().multiplyMatrices(mat4(x, y, z, 0, h, 0), mat4(a, b, c)), cl); for (const a of [-1.9, 1.9]) m(a, 1.2, -.55, .08, 2.4, .08, '#3a4248'); m(0, 2.45, -.1, 4.2, .1, 1.5, '#4d5a63'); m(0, 2.62, .6, 4.2, .28, .06, '#1f5f9e'); m(0, 1.3, -.58, 3.7, 1.5, .03, '#9fb4bb'); m(0, .48, -.3, 2.6, .07, .4, '#a8713f'); m(-1, .24, -.3, .07, .46, .3, '#3a4248'); m(1, .24, -.3, .07, .46, .3, '#3a4248'); m(1.95, 1.3, 0, .06, 1.7, 1, '#e8a13a'); const s = Math.sin(h), c = Math.cos(h); poly([[-2, -.75], [2, -.75], [2, -.35], [-2, -.35]].flatMap(([a, b]) => [x + c * a + s * b, z - s * a + c * b]), y + 2.4); }
   /* ağaç ve sokak eşyalarının ortak modelleri */
@@ -326,13 +327,15 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
     for (const n of s.nd) if (n.lit) for (const q of n.out) { const o = ND[q.d > 0 ? q.e.b : q.e.a]; if (o.c === n.c || q.e.o && q.d > 0 || q.e.L < 18) continue; const a = at(q.e, q.d, (q.d > 0 ? q.e.ta : q.e.tb) + 4.9), hx = -a.dx, hz = -a.dz; let f = q.e.w + .7, x, z, ok = false; for (let k = 0; k < 6 && !ok; k++, f += .6) { x = a.x - hz * f; z = a.z + hx * f; ok = cls(x, z) !== 0 && !hit(x, z, .3); } if (!ok) continue; const h = Math.atan2(-hx, -hz), X = MAP.ax[n.c], ax = X && Math.abs(hx * X[0] + hz * X[1]) < .7 ? 1 : 0, y = ground(x, z); poles.push([x, z, h, y]); post(x, z, .12, 5); for (let k = 0; k < 3; k++) { bg.add(cg, mat4(x + Math.sin(h) * .2, y + 4.25 - k * .36, z + Math.cos(h) * .2, 0, h, 0), '#fff'); for (let i = 0; i < nv; i++) ids.push((n.c % 2) * 6 + ax * 3 + k); } }
     if (!poles.length) return; instC(GEO.isik, M.flat, poles, q => mat4(q[0], q[3] - .1, q[1], 0, q[2], 0), 3, 214); const g = bg.build(); g.setAttribute('aI', new T.Float32BufferAttribute(ids, 1)); s.lod.push([add(new T.Mesh(g, M.ampul)), 3, 0, 0, 1]); }
 
+  const simge = makeSimge({ G, M, add, post, poly, world, grow, cap, ring, area, old, instC, sec: () => CS });
+
   /* ---------- parçalar ---------- */
   const NI = 40, SEC = new Map(), S0 = [], sk = (i, j) => j * NI + i, ic = (s, x, z) => x >= s.x && x < s.x + SECN && z >= s.z && z < s.z + SECN; for (const [i, j] of MAP.sek) { const s = { i, j, x: MAP.SX + i * SECN, z: MAP.SZ + j * SECN, st: 0, et: [], ep: [], nd: [], pe: [] }; SEC.set(sk(i, j), s); S0.push(s); }
   const secOf = (x, z) => SEC.get(sk(secI(x), secJ(z)));
   for (const e of E) { const g = new Set(), n = Math.max(1, Math.ceil(e.L / 110)); for (let k = 0; k < n; k++) { const q = at(e, 1, (k + .5) * e.L / n), s = secOf(q.x, q.z); if (s) { s.ep.push([e, k ? k * e.L / n : -9, k === n - 1 ? e.L + 9 : (k + 1) * e.L / n, q.x, q.z]); g.add(s); } } for (const t of [0, e.L]) { const q = at(e, 1, t), s = secOf(q.x, q.z); if (s) g.add(s); } for (const s of g) s.et.push(e); }
   for (const n of ND) secOf(n.x, n.z)?.nd.push(n); for (const e of MAP.ped) { const g = new Set(e.p.map(q => secOf(q[0], q[1]))); for (const s of g) s?.pe.push(e); }
   const uzak = world.uzak = makeUzak({ scene, M, geo: GEO.tepe, leaf: mClump, SEC, sk });
-  const OPAK = ['road', 'tunel', 'walk', 'grass', 'ped', 'paint', 'iz', 'su', 'balast'];
+  const OPAK = ['road', 'peron', 'tunel', 'walk', 'grass', 'ped', 'paint', 'iz', 'su', 'balast'];
   function* paket(ch, f) { for (const [k, g] of ch) { if (!g.i.length) continue; const m = k.split('|')[0], me = new T.Mesh(g.pack(!['flat', 'ince', 'sur'].includes(m)), M[m]); me.receiveShadow = true; me.castShadow = !OPAK.includes(m) && (m !== 'ince' || world.inceSh !== false); me.userData.kind = m; f(me, m, k); yield; } ch.clear(); }
   function* kur(s) {
     const d = s.d, tr = d.trees = (d.trees || []).filter(q => !nearSpot(q[0], q[1], 9) && deckY(q[0], q[1], 1e9, null, -1.6) < -90), bn = d.bins = (d.bins || []).filter(q => !nearSpot(q[0], q[1], 9)), lm = d.lamps ||= [], bs = d.bens ||= []; Rn = rng(1923 + s.i * 7919 + s.j * 104729);
@@ -340,7 +343,7 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
     for (const L of secCurb(d)) for (let k = 0; k + 3 < L.length; k += 2) { if (hyp(L[k + 2] - L[k], L[k + 3] - L[k + 1]) < .05 || edge(L[k], L[k + 1]) || edge(L[k + 2], L[k + 3])) continue; tileOf(L[k], L[k + 1]).cu.push(L, k); } yield;
     for (const p of s.ep) tileOf(p[3], p[4]).e.push(p);
     let n = 0; for (const b of d.b || []) { MAP.b = d.b; MAP.mina = d.mina || []; bina(b); if (++n % 6 === 0) yield; }
-    Rn = rng(77 + s.i * 7919 + s.j); yield* ulus(s); kenar(s); yield;
+    Rn = rng(77 + s.i * 7919 + s.j); yield* ulus(s); kenar(s); yield; simge(s); yield;
     for (const [x, z, h] of d.stops || []) durak(x, z, h); if (ic(s, 525, 640)) bayraklar(); if (ic(s, ...ATA)) { const p = []; for (let k = 0; k < 8; k++) p.push(ATA[0] + Math.cos(k / 8 * PI * 2) * 6, ATA[1] + Math.sin(k / 8 * PI * 2) * 6); poly(p, land(...ATA) + 110); } yield; yield* adlar(s);
     for (const [x, z, h] of d.park || []) if (!nearSpot(x, z, 17)) world.parking.push({ x, z, h, s }); const PR = yield* det(s); yield;
     yield* paket(C.ch, (me, m) => { add(me); if (m === 'ince') s.ince.push([me, ...boundC(me), 1.3]); });

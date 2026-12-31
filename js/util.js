@@ -82,7 +82,7 @@ export function tex(w, h, draw, { srgb = true, repeat = true } = {}) {
 
 /* ---------- fotoğraf dokuları ---------- */
 export const IMG = {};
-export function loadImages(names, tick) { let n = 0; return Promise.all(names.map(k => new Promise(r => { const i = new Image(); i.onload = () => { IMG[k] = i; tick?.(++n / names.length); r(); }; i.onerror = () => { IMG[k] = canvas(8, 8, g => { g.fillStyle = k.endsWith('_n') ? '#8080ff' : '#b5b2ac'; g.fillRect(0, 0, 8, 8); }); tick?.(++n / names.length); r(); }; i.src = `tex/${k}.jpg`; }))); }
+export function loadImages(names, tick, adres = k => `tex/${k}.jpg`) { let n = 0; return Promise.all(names.map(k => new Promise(r => { const i = new Image(); i.onload = () => { IMG[k] = i; tick?.(++n / names.length); r(); }; i.onerror = () => { IMG[k] = canvas(8, 8, g => { g.fillStyle = k.endsWith('_n') ? '#8080ff' : '#b5b2ac'; g.fillRect(0, 0, 8, 8); }); tick?.(++n / names.length); r(); }; i.src = adres(k); }))); }
 const pc = new Map();
 export function photo(k, rx = 1, ry = rx) { const id = k + rx + ',' + ry; let t = pc.get(id); if (!t) { t = new T.Texture(IMG[k]); t.needsUpdate = true; if (!k.endsWith('_n')) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; pc.set(id, t); } return t; }
 export const tile = (g, k, w, h, nx, ny) => { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) g.drawImage(IMG[k], i * w / nx, j * h / ny, w / nx, h / ny); };

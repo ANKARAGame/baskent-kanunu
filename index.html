@@ -8,6 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="vendor/three.core.js"><link rel="modulepreload" href="vendor/three.module.js">
 </head>
 <body>
 <canvas id="c" aria-label="Oyun alanı"></canvas>
@@ -26,13 +27,13 @@
   <div id="bl"><canvas id="mini" width="440" height="280" aria-label="Mini harita"></canvas><div class="bars"><div class="track"><i id="hp"></i></div><div class="track" id="chpw" hidden><i id="chp"></i></div></div></div>
   <div id="xh" hidden><i></i><i></i><i></i><i></i></div><div id="mark" hidden></div>
   <div id="br"><div id="gun" hidden><span id="gn"></span><b id="gm"></b></div><div id="area" hidden></div><div id="veh" hidden></div><div id="speedo" hidden><b id="kmh">0</b> km/sa<span id="rad"></span></div></div>
-  <div id="bc"><div id="hint" hidden></div><div id="say" hidden><b id="who"></b> <span id="line"></span></div><div id="obj" hidden><span id="objt"></span> <em id="dist"></em></div></div>
+  <div id="bc"><div class="is"><div id="hint" hidden></div><button id="sira" hidden>Başka iş</button></div><div id="say" hidden><b id="who"></b> <span id="line"></span></div><div id="obj" hidden><span id="objt"></span> <em id="dist"></em></div></div>
   <div id="toast" role="status" hidden></div><div id="basarim" role="status" hidden><strong id="ba1"></strong><span id="ba2"></span></div><div id="count" hidden></div>
   <div id="banner" hidden><strong id="b1"></strong><span id="b2"></span></div>
 </div>
-<div id="touch" hidden>
+<div id="touch" class="yaya" hidden>
   <div id="joy"><i id="knob"></i></div><button id="tpause" aria-label="Harita ve duraklat">Harita</button>
-  <div class="tb"><button id="tuse">Görev</button><button id="tcar">Bin, in</button><button id="thit">Vur, ateş</button><button id="tgun">Silah</button><button id="thorn">Korna</button><button id="thb">Zıpla, el freni</button><button id="tbrk">Fren</button><button id="tgas">Gaz</button></div>
+  <div class="tb"><button id="tgun">Silah</button><button id="thit">Vur</button><button id="thorn">Korna</button><button id="tcar" hidden></button><button id="thb">Zıpla</button><button id="tbrk">Fren</button><button id="tgas">Gaz</button></div>
 </div>
 <div id="semt" role="status" hidden><span id="semtt"></span></div>
 <div id="over" hidden><strong id="oa"></strong><span id="ob"></span></div>

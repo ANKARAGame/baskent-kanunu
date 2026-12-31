@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Başkent Kanunu</title>
+<meta name="claude:search" content="Tarayıcıda oynanan 3D açık dünya suç ve araba oyunu. Ankara’nın Kızılay, Sıhhiye, Ulus, Ankara Kalesi, Kurtuluş, Cebeci, Dikimevi, Altındağ ve Dışkapı çevresinin gerçek sokak haritasında geçer: Atatürk Bulvarı, Güvenpark, Gençlik Parkı, Hamamönü. Oyuncu yürür, araba çalar ve sürer, polisten kaçar, silah kullanır, altı hikâye görevi ve taksi işi yapar. Open world driving game.">
+<meta name="description" content="Ankara’nın gerçek sokak haritasında geçen, tarayıcıda oynanan ücretsiz 3D açık dünya oyunu.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Oyun alanı"></canvas>
+<div id="flash"></div>
+<div id="load"><h1>Başkent<br>Kanunu</h1><div class="track"><i id="loadb"></i></div><p id="loadt">Yükleniyor</p></div>
+
+<main id="menu" hidden>
+  <div class="title"><h1>Başkent<br>Kanunu</h1><p>Ankara’ya döndün. Borçların da seni bekliyor.</p>
+  <div class="btns"><button id="play" class="big">Oyna</button><button id="fresh" hidden>Yeni oyun</button></div></div>
+  <dl class="keys"><div><dt>W A S D</dt><dd>Yürü, sür</dd></div><div><dt>Fare</dt><dd>Etrafa bak</dd></div><div><dt>F</dt><dd>Arabaya bin, in</dd></div><div><dt>E</dt><dd>Görev al, boyat</dd></div><div><dt>Boşluk</dt><dd>Zıpla, el freni</dd></div><div><dt>Shift</dt><dd>Koş</dd></div><div><dt>Sol tık</dt><dd>Yumruk, ateş</dd></div><div><dt>Sağ tık</dt><dd>Nişan al</dd></div><div><dt>Q ya da 1-5</dt><dd>Silah seç</dd></div><div><dt>R</dt><dd>Mermi doldur</dd></div><div><dt>H, R, C</dt><dd>Arabada korna, radyo, kamera</dd></div><div><dt>M</dt><dd>Harita, duraklat</dd></div></dl>
+  <p class="src">Harita verisi © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> katkıcıları (ODbL), Overture Maps. Kişiler ve işletmeler kurgudur. <button class="lis">Kaynaklar ve lisanslar</button></p>
+</main>
+
+<div id="hud" hidden>
+  <div id="tr"><div id="stars" hidden><b></b><b></b><b></b><b></b><b></b></div><div id="money">₺0</div><div id="timer" hidden>0:00</div><div id="extra" hidden><span id="exl"></span><div class="track"><i id="exv"></i></div></div></div>
+  <div id="bl"><canvas id="mini" width="440" height="280" aria-label="Mini harita"></canvas><div class="bars"><div class="track"><i id="hp"></i></div><div class="track" id="chpw" hidden><i id="chp"></i></div></div></div>
+  <div id="xh" hidden><i></i><i></i><i></i><i></i></div><div id="mark" hidden></div>
+  <div id="br"><div id="gun" hidden><span id="gn"></span><b id="gm"></b></div><div id="area" hidden></div><div id="veh" hidden></div><div id="speedo" hidden><b id="kmh">0</b> km/sa<span id="rad"></span></div></div>
+  <div id="bc"><div id="hint" hidden></div><div id="say" hidden><b id="who"></b> <span id="line"></span></div><div id="obj" hidden><span id="objt"></span> <em id="dist"></em></div></div>
+  <div id="toast" role="status" hidden></div><div id="count" hidden></div>
+  <div id="banner" hidden><strong id="b1"></strong><span id="b2"></span></div>
+</div>
+<div id="touch" hidden>
+  <div id="joy"><i id="knob"></i></div><button id="tpause" aria-label="Harita ve duraklat">Harita</button>
+  <div class="tb"><button id="tuse">Görev</button><button id="tcar">Bin, in</button><button id="thit">Vur, ateş</button><button id="tgun">Silah</button><button id="thorn">Korna</button><button id="thb">Zıpla, el freni</button><button id="tbrk">Fren</button><button id="tgas">Gaz</button></div>
+</div>
+<div id="semt" role="status" hidden><span id="semtt"></span></div>
+<div id="over" hidden><strong id="oa"></strong><span id="ob"></span></div>
+<section id="dukkan" hidden><h2>Av Bayii</h2><p id="avp"></p><div id="avl"></div><button id="avx" class="big">Kapat</button></section>
+<section id="pause" hidden><header><h2>Ankara</h2><div class="btns"><button id="resume" class="big">Devam et</button><button id="mute">Sesi kapat</button><button id="giveup" hidden>Görevi bırak</button></div></header><div id="gfxr"><canvas id="gfxp" width="384" height="216" aria-hidden="true"></canvas><div><div id="gfx" role="group" aria-label="Grafik ayarı"><span>Grafik</span><button>Düşük</button><button>Orta</button><button>Yüksek</button></div><p id="gfxd"></p><p id="gfxf"></p></div></div><canvas id="bigmap" width="900" height="800" aria-label="Şehir haritası"></canvas><p class="leg">Turuncu: görev. Sarı: hedef. B: boya ve tamir. A: silah ve mermi. P: polis merkezi. +: hastane. Harita verisi © OpenStreetMap katkıcıları (ODbL), Overture Maps. <button class="lis">Kaynaklar ve lisanslar</button></p></section>
+<section id="lisans" hidden role="dialog" aria-modal="true" aria-labelledby="lisb"><header><h2 id="lisb">Kaynaklar ve lisanslar</h2><button id="lisx" class="big">Kapat</button></header>
+<p>Bu oyunda kullanılan açık kaynaklar ve şartları burada. Listede olmayan araçlar, silahlar, sesler, bulutlar, cepheler ve reklamlar bu oyun için üretildi.</p>
+<h3>Harita</h3>
+<p>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap katkıcıları</a>, <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps Foundation</a>. Yollar, binalar, ağaçlar, duraklar ve parklar Overture Maps’in 2026-12-16 sürümünden alındı. Bazı bina izleri Microsoft’un, bazı yol bilgileri TomTom’un katkısıdır. Hepsinin lisansı <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>.</p>
+<p>Bu veriden oyun için türetilen harita da ODbL 1.0 ile paylaşılır. Oyunla birlikte gelen harita klasöründeki dosyalardır (gzip ve base64 ile sıkıştırılmış JSON), aynı şartlarla kullanabilir ve değiştirebilirsin.</p>
+<p>Hangi sokakta ne tür dükkân olduğu Overture Maps’in yer verisinden geldi: Meta, Microsoft ve Uberall (<a href="https://cdla.dev/permissive-2-0/" target="_blank" rel="noopener">CDLA Permissive 2.0</a>), Foursquare (<a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache 2.0</a>, Copyright 2024 Foursquare Labs, Inc. All rights reserved. Veri dönüştürüldü.) ve AllThePlaces (CC0). Gerçek işyeri adları kullanılmadı.</p>
+<p>Arazi yüksekliği <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> verisinden: SRTM and GMTED2010 terrain data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration. Produced using Copernicus data and information funded by the European Union, EU-DEM layers.</p>
+<h3>İnsan modelleri</h3>
+<p><a href="http://www.makehumancommunity.org" target="_blank" rel="noopener">MakeHuman</a> ve topluluğunun gövde, kıyafet ve saç modelleri, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>: Data Collection AB, Joel Palmius, Jonas Hauquier, Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront ve wdg. Oyun için birleştirildi ve küçültüldü. Yürüyüş ve hareketler oyunun kendi kodudur.</p>
+<h3>Dokular</h3>
+<p>Asfalt, sıva, beton, çim ve ağaç kabuğu <a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven</a> fotoğraflarından, CC0 1.0: forrest_ground_03, sandstone_cracks, rock_05, aerial_grass_rock, bark_brown_02. Renkleri ve boyutları değiştirildi.</p>
+<h3>Yazı tipi</h3>
+<p>Archivo, Copyright 2020 The Archivo Project Authors, <a href="https://openfontlicense.org" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Google Fonts’tan yüklenir.</p>
+<h3>3D motoru</h3>
+<p>three.js r187 ve örneklerindeki güneş gölgesi kodu, MIT lisansı.</p>
+<details><summary>MIT lisansının tam metni</summary><pre lang="en">The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.</pre></details>
+<h3>Kurgu</h3>
+<p>Kişiler, olaylar, işletmeler, bankalar, araçlar ve markalar kurgudur. Gerçek sokak ve yapı adları yalnız yer göstermek için kullanıldı. Bu yerlerin ve kurumların oyunla bir bağı yoktur.</p>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

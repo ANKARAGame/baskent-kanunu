@@ -31,6 +31,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 @media(pointer:coarse){#bl{bottom:auto;top:max(12px,env(safe-area-inset-top));width:150px}#toast{top:128px;font-size:15px}#br{bottom:auto;top:76px}#area{font-size:17px}#kmh{font-size:26px}#rad,#veh{display:none}#bc{left:16px;right:16px;bottom:240px}#say,#obj{font-size:17px}.keys{display:none}#money{font-size:24px}#stars b{width:20px;height:20px}}
 @media(pointer:coarse) and (orientation:landscape){#bc{left:170px;right:270px;bottom:20px}}
 @media(max-width:900px) and (pointer:fine){#bc{left:16px;right:16px;bottom:230px}#bl{width:200px}}
+@media(max-width:1300px) and (pointer:fine){#area{font-size:22px;max-width:260px}}
 @media(prefers-reduced-motion:reduce){#over{animation:none}}
 @media(pointer:coarse) and (max-width:520px){#joy{width:108px;height:108px;left:12px}#knob{left:26px;top:26px}.tb{grid-template-columns:repeat(3,68px);gap:6px;right:12px}#tpause{left:auto;right:12px;top:112px;transform:none}}
 #gun{display:flex;gap:12px;justify-content:flex-end;align-items:baseline;font-size:17px}#gm{font-size:26px;font-weight:900;font-stretch:112%;font-variant-numeric:tabular-nums}

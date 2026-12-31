@@ -3,7 +3,9 @@ import { KAR, kar } from './kis.js';
 import { T, clamp, hyp, PI, pick, angDiff } from './util.js';
 import { world, ground, hit } from './world.js';
 import { E, N, at, lanes, endOf, cls, route as way } from './harita.js';
-import { OUTFIT, SPEC } from './models.js';
+import { OUTFIT } from './models.js';
+import { yol } from './yol.js';
+import { defter } from './defter.js';
 import { G, Car, navDrive, pickToward, pickRandom, spawnPed, setStars, ease, puff } from './sim.js';
 
 class Fail extends Error { }
@@ -13,7 +15,7 @@ let beacon, temp = [], ui, npcs = {};
 const P = () => G.player, dist = p => hyp(p.x - P().x, p.z - P().z), keep = o => (temp.push(o), o);
 
 function* say(...lines) { for (const [who, text] of lines) { S.say = { who, text }; let t = 1.4 + text.length * .052; mouth(who, t - .5); ui.skip = false; while (t > 0 && !ui.skip) { t -= G.dt; yield; } } S.say = null; }
-const WHO = { Selin: 'selin', 'Rıza': 'riza', Kaan: 'kaan' }; const mouth = (who, t) => { const n = npcs[WHO[who]], o = who === 'Deniz' ? P().o : n?.o; if (o) o.userData.talk = t; };
+const WHO = { Selin: 'selin', 'Rıza': 'riza', Kaan: 'kaan', 'Nazlı': 'nazli', 'Kâzım Usta': 'kazim', 'Hasan Kaptan': 'hasan', 'Yıldız': 'yildiz' }; const mouth = (who, t) => { const n = npcs[WHO[who]], o = who === 'Deniz' ? P().o : n?.o; if (o) o.userData.talk = t; };
 function talk(who, text) { mouth(who, 1.4 + text.length * .05); S.say = { who, text, t: 2 + text.length * .055 }; }
 function* wait(s) { while (s > 0) { s -= G.dt; yield; } }
 function* reach(p, text, { r = 6, car = null, slow = false, foot = false } = {}) {
@@ -30,6 +32,8 @@ function putCar(type, x, z, h, color) { for (const c of [...G.cars]) if (c !== P
 // görev yerinin önünde: yol boyunca a metre ileri, kaldırıma doğru o metre
 const by = (s, a, o) => [s.x + s.hx * a + s.ox * o, s.z + s.hz * a + s.oz * o];
 const park = (type, s, a, color) => putCar(type, ...by(s, a, .9), s.h, color);
+// oyuncudan kaçan arabanın sürüşü: uzaklaşınca yavaşlar ki yetişilebilsin
+const kacak = hiz => (q, dt) => { const d = dist(q); navDrive(q, { speed: d > 130 ? 8 : d > 70 ? 14 : hiz, cap: 1, corner: 7.5, pick: n => { let b = null, bs = -1e9; for (let k = 0; k < 6; k++) { const o = pickRandom(n), m = endOf(o), v = hyp(m.x - P().x, m.z - P().z) + Math.random() * 90 - (m.out.length < 2 ? 500 : 0) - (o.e.c === 'service' ? 300 : 0); if (v > bs) { bs = v; b = o; } } return b; } }, dt); };
 // kavşağa en yakın düğüm
 const node = (x, z) => { let b = null, bd = 1e9; for (const n of N) { const d = hyp(n.x - x, n.z - z) + (n.out.length < 3 ? 60 : 0); if (d < bd) { bd = d; b = n; } } return { x: b.x, z: b.z, i: b.i }; };
 
@@ -51,7 +55,7 @@ export const LIST = [
   { id: 'm3', name: 'Çantayı Kap', at: 'kafe', who: 'selin', by: 'Selin', pay: 1500, *run() {
     const s = world.spots, c = park('sport', s.kafe, -12, '#1f7f86'), t = putCar('sedan', ...by(s.kafe, 24, -.4), s.kafe.h, '#26282c');
     yield* say(['Selin', 'Deniz, koş! Siyah sedan kasayı alıp kaçtı!'], ['Deniz', 'Anahtarı ver.'], ['Selin', 'Lodos kapıda. Çarp, sıkıştır, ne yaparsan yap ama çantayı getir!']);
-    t.god = true; t.lock = true; yield* enterCar(c, 'Turkuaz Lodos’a bin'); t.god = false; G.noCops = true; setStars(0); t.driver = 'npc'; t.hp = 100; t.ai = (q, dt) => { const d = dist(q); navDrive(q, { speed: d > 130 ? 8 : d > 70 ? 14 : 20, cap: 1, corner: 7.5, pick: n => { let b = null, bs = -1e9; for (let k = 0; k < 6; k++) { const o = pickRandom(n), m = endOf(o), v = hyp(m.x - P().x, m.z - P().z) + Math.random() * 90 - (m.out.length < 2 ? 500 : 0) - (o.e.c === 'service' ? 300 : 0); if (v > bs) { bs = v; b = o; } } return b; } }, dt); };
+    t.god = true; t.lock = true; yield* enterCar(c, 'Turkuaz Lodos’a bin'); t.god = false; G.noCops = true; setStars(0); t.driver = 'npc'; t.hp = 100; t.ai = kacak(20);
     S.objective = 'Siyah sedanı yakala ve çarparak durdur'; let far = 0; const hp0 = t.hp; while (t.hp > 45 && !t.burn) { S.target = t; S.extra = { label: 'Sedan', v: (t.hp - 45) / (hp0 - 45) }; if (t.dead || t.sink) break; far = dist(t) > 260 ? far + G.dt : 0; if (far > 6) fail('Hırsız kaçtı'); yield; }
     S.extra = null; t.ai = null; t.driver = null; t.hb = true; t.god = !t.dead; t.burn = 0; talk('Hırsız', 'Tamam, tamam! Al çantanı, beni bırak!'); const b = spawnPed(t.x + Math.cos(t.h) * 2, t.z - Math.sin(t.h) * 2); b.flee = 14; let bx = t.x - Math.cos(t.h) * 2.2, bz = t.z + Math.sin(t.h) * 2.2; for (let i = 0; i < 6; i++) { const k = hit(bx, bz, .9); if (k) { bx += k.nx * k.d; bz += k.nz * k.d; } } const bag = keep(bagMesh(bx, bz));
     yield* reach(bag, 'Çantayı al', { r: 5 }); bag.remove(); G.noCops = false; G.maxStars = 2; G.sfx('cash'); yield* reach(s.kafe, 'Çantayı Selin’e götür', { slow: true }); yield* say(['Selin', 'Hepsi burada! Bugün hesaplar benden.'], ['Deniz', 'Ben payımı nakit alayım.']);
@@ -76,17 +80,25 @@ export const LIST = [
     let t = 0; S.objective = 'Çantalar dolana kadar işaretin içinde bekle'; while (t < 9) { S.target = s.banka; if (dist(s.banka) < 9) { t += G.dt; if (Math.random() < G.dt * 6) puff(P().x, P().y + 1.6, P().z, { c: [.3, .8, .45], r: .25, gr: 0, l: .9, a: .9, up: 2 }); } S.extra = { label: 'Çanta', v: t / 9 }; if (t > 6 && !G.stars) { G.sfx('alarm', P()); setStars(2); } yield; } S.extra = null; park('van', s.depo, 9, '#f0ede6'); G.calm = false; G.maxStars = 4; setStars(4); talk('Rıza', 'Her yerden siren sesi geliyor! Depoya, minibüse koş!');
     let run = 0; const way2 = reach(s.depo, 'Eski depodaki minibüse ulaş', { r: 7, slow: true }); while (!way2.next().done) { const old = run; run += G.dt; if (old < 35 && run >= 35) { ease(3); talk('Rıza', 'Yanlış ihbar yaptırdım, helikopter dönüyor. Durma!'); } if (old < 75 && run >= 75) { ease(2); talk('Rıza', 'Ekiplerin çoğu seni kaybetti. Az kaldı!'); } yield; } setStars(0); yield* say(['Rıza', 'Başardın evlat. Ankara bugünü unutmaz.'], ['Deniz', 'Ben de unutmam. Minibüs kalsın, ben buradayım.']);
   } },
+  ...defter({ G, S, P, dist, keep, fail, say, talk, reach, guard, enterCar, lose, putCar, by, park, road, karPay, kacak, ease, zemin: ground, get ui() { return ui; }, gizle: k => { npcs[k]?.remove(); delete npcs[k]; } }),
 ];
 function bagMesh(x, z) { const o = new T.Mesh(new T.BoxGeometry(.75, .4, .4), kar(new T.MeshStandardMaterial({ color: '#7a4a2a', emissive: '#e8a72c', emissiveIntensity: .35 }), 1)); o.position.set(x, ground(x, z) + .5, z); G.scene.add(o); return { x, z, remove() { G.scene.remove(o); } }; }
 
 export const skip = () => { if (S.say && !S.say.t) ui.skip = true; };
-export const next = () => LIST.find(m => !S.done.has(m.id));
-const offers = () => { const n = next(); return n ? [n] : LIST; };
+// iki hikâye yan yana ilerler; ikincisi ilk görevden sonra açılır, biten hikâyenin görevleri yeniden oynanabilir
+export const next = (seri = 1) => LIST.find(m => (m.seri || 1) === seri && !S.done.has(m.id));
+const acik = () => S.done.has('m1'), offers = () => [1, 2].flatMap(k => { if (k === 2 && !acik()) return []; const n = next(k); return n ? [n] : LIST.filter(m => (m.seri || 1) === k); });
+// görev verenler sıradaki görevlerinin yerinde bekler
+const VEREN = { selin: 'selin', riza: 'riza', kaan: 'kaan', nazli: 'f4', kazim: 'm3', hasan: 'm5', yildiz: 'f5' };
+export function yerles() { for (const k in VEREN) { const L = LIST.filter(m => m.who === k), m = L.find(m => !S.done.has(m.id)) || L[0], p = world.spots[m.at]; let n = npcs[k]; if (n && n.yer === m.at) continue; n?.remove(); n = npcs[k] = spawnPed(...by(p, 2.5, p.gap + 1.5), VEREN[k], true); n.yer = m.at; n.h = Math.atan2(-p.ox, -p.oz); n.o.userData.fu.uTint.value.set('#ffffff'); } }
+// sıradaki görev uzaktaysa taksiyle gitme önerisi; oyuncu olduğu yerden uzaklaşınca kalkar
+export const YOL_PARASI = 100;
+export function oner(m) { const s = world.spots[m.at]; S.git = dist(s) > 1200 ? { x: P().x, z: P().z, to: s, yer: m.yer } : null; }
 export function start(m) {
-  if (S.active) return; stopTaxi(); S.active = m; S.extra = null; S.timer = null; ui.bonus = 0; S.gen = m.run(); setStars(0); ui.banner(m.name, 'Görev', 'go'); G.emit('mission', m);
+  if (S.active) return; stopTaxi(); S.git = null; if (yol.hedef?.oto) yol.hedef = null; S.active = m; S.extra = null; S.timer = null; ui.bonus = 0; S.gen = m.run(); setStars(0); ui.banner(m.name, 'Görev', 'go'); G.emit('mission', m);
 }
-function clean() { G.noCops = G.calm = false; G.maxStars = 0; S.active = S.gen = null; S.objective = ''; S.target = S.next = null; S.timer = null; S.extra = null; if (S.say && !S.say.t) S.say = null; for (const o of temp) { if (o instanceof Car) { o.keep = false; o.lock = false; o.ai = null; o.god = false; if (o !== P().car && o.driver) o.driver = 'npc'; } else o.remove?.(); } temp = []; }
-export function abort(why) { if (S.active) { const m = S.active; clean(); S.failed = m; ui.banner('Görev başarısız', why, 'bad'); } stopTaxi(); }
+function clean() { G.noCops = G.calm = false; G.maxStars = 0; S.active = S.gen = null; S.objective = ''; S.target = S.next = null; S.timer = null; S.extra = null; if (S.say && !S.say.t) S.say = null; for (const o of temp) { if (o instanceof Car) { o.keep = false; o.lock = o.dusman = false; o.ai = null; o.god = false; if (o !== P().car && o.driver) o.driver = 'npc'; } else if (o.birak) o.birak(); else o.remove?.(); } temp = []; yerles(); }
+export function abort(why) { if (S.active) { const m = S.active; clean(); S.failed = m; S.failT = G.time; ui.banner('Görev başarısız', why, 'bad'); } stopTaxi(); }
 
 /* taksi işi */
 function stopTaxi(msg) { if (!S.fare) return; S.fare.ped?.remove(); S.fare = null; if (!S.active) { S.objective = ''; S.target = null; S.timer = null; } if (msg) ui.toast(msg); }
@@ -104,16 +116,22 @@ function taxi(dt) {
 export function init(hooks) {
   ui = hooks; const g = new T.CylinderGeometry(1, 1, 1, 40, 1, true); g.translate(0, .5, 0); const tx = document.createElement('canvas'); tx.width = 4; tx.height = 64; const c = tx.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = gr; c.fillRect(0, 0, 4, 64);
   const mk = col => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: new T.CanvasTexture(tx), color: col, transparent: true, opacity: .75, side: T.DoubleSide, depthWrite: false, fog: false })); m.visible = false; G.scene.add(m); return m; }; beacon = { t: mk('#ffc64a'), o: LIST.map(() => mk('#ff7d5e')), b: ['boya1', 'boya2', 'av'].map(k => { const m = mk(k === 'av' ? '#8fc46a' : '#59c7d1'); const s = world.spots[k]; m.position.set(s.x, ground(s.x, s.z), s.z); k === 'av' ? m.scale.set(2, 1.1, 2) : m.scale.set(4, 1.6, 4); m.visible = true; return m; }) };
-  const giver = { selin: 'kafe', riza: 'garaj', kaan: 'yaris' }; for (const k in giver) { const p = world.spots[giver[k]], n = spawnPed(...by(p, 2.5, p.gap + 1.5), OUTFIT[k], true); n.h = Math.atan2(-p.ox, -p.oz); npcs[k] = n; }
+  yerles();
   G.on('wasted', () => abort('Hastaneye kaldırıldın')); G.on('busted', () => abort('Yakalandın'));
+}
+// görev ilk kez bitince: sırada ne var
+function sonra(m) {
+  const k = m.seri || 1, n = next(k); let t = ''; if (!next(1) && !next(2)) t = 'İki hikâye de bitti. Şehir senin: görevleri tekrar oynayabilir, taksicilik yapabilirsin.'; else if (!n) t = k === 1 ? 'Bu hikâye bitti. Nazlı’nın işi haritadaki öbür turuncu işarette sürüyor.' : 'Defter kapandı. Rıza’nın ve Selin’in işleri Kızılay’da sürüyor.'; else if (m.id === 'm1') { t = 'Yeni hikâye: Ulus’ta Nazlı seni arıyor (haritada N). Rıza da tamirhanede bekliyor.'; oner(next(2)); } else if (k === 2) { t = `Sıradaki görev: ${n.yer}, ${n.by} (haritada ${n.by[0]})`; oner(n); if (!yol.hedef && S.git) yol.hedef = { x: S.git.to.x, z: S.git.to.z, oto: true }; }
+  if (t) setTimeout(() => ui.toast(t, 9), 4500);
 }
 export function step(dt) {
   if (S.say?.t) { S.say.t -= dt; if (S.say.t <= 0) S.say = null; }
-  if (S.gen) { try { const r = S.gen.next(); if (r.done) { const m = S.active, first = !S.done.has(m.id), pay = m.pay + (ui.bonus || 0); clean(); S.done.add(m.id); S.failed = null; G.money += pay; ui.banner('Görev tamamlandı', `+₺${pay.toLocaleString('tr-TR')}`, 'win'); G.sfx('win'); G.emit('save'); if (first && !next()) setTimeout(() => ui.toast('Hikâye bitti. Şehir senin: görevleri tekrar oynayabilir, taksicilik yapabilirsin.', 9), 5000); } } catch (e) { if (!(e instanceof Fail)) { console.error(e); abort('Beklenmeyen hata'); } else abort(e.message); } } else if (S.fare) taxi(dt);
+  if (S.gen) { try { const r = S.gen.next(); if (r.done) { const m = S.active, first = !S.done.has(m.id), pay = m.pay + (ui.bonus || 0); clean(); S.done.add(m.id); yerles(); S.failed = null; G.money += pay; ui.banner('Görev tamamlandı', `+₺${pay.toLocaleString('tr-TR')}`, 'win'); G.sfx('win'); G.emit('save'); if (first) sonra(m); } } catch (e) { if (!(e instanceof Fail)) { console.error(e); abort('Beklenmeyen hata'); } else abort(e.message); } } else if (S.fare) taxi(dt);
   // başlangıç noktaları
   const free = !S.active && !S.fare; S.blips = []; const seen = new Set(); beacon.o.forEach(b => b.visible = false); if (free) for (const m of offers()) { const s = world.spots[m.at]; if (seen.has(m.at)) continue; seen.add(m.at); const all = offers().filter(q => q.at === m.at), cur = all[(S.cyc || 0) % all.length]; S.blips.push({ x: s.x, z: s.z, l: m.by[0], m: cur }); const b = beacon.o[LIST.indexOf(m)]; b.visible = true; b.position.set(s.x, ground(s.x, s.z), s.z); b.scale.set(2.6, 2.4 + Math.sin(G.time * 3) * .3, 2.6); }
   S.offer = null; if (free && !P().dead) for (const b of S.blips) if (dist(b) < 3.6 && (!P().car || P().car.speed < 4)) S.offer = b.m;
-  const t = S.target; beacon.t.visible = !!t; if (t) { const mob = t instanceof Car, r = mob ? 1.7 : S.next || /Kontrol/.test(S.objective) ? 11 : 4.5; beacon.t.position.set(t.x, mob ? (t.y || 0) + 2.4 : ground(t.x, t.z), t.z); beacon.t.scale.set(mob ? .5 : r, mob ? 5 : 5 + Math.sin(G.time * 4) * .5, mob ? .5 : r); }
+  if (S.git && (S.active || S.fare || G.stars || dist(S.git) > 60)) S.git = null; S.cok = S.offer && offers().filter(m => m.at === S.offer.at).length > 1;
+  const t = S.target; beacon.t.visible = !!t; if (t) { const mob = t instanceof Car || t.hay, r = mob ? 1.7 : S.next || /Kontrol/.test(S.objective) ? 11 : 4.5; beacon.t.position.set(t.x, mob ? (t.y || 0) + (t.hay ? 2.1 : 2.4) : ground(t.x, t.z), t.z); beacon.t.scale.set(mob ? .5 : r, mob ? 5 : 5 + Math.sin(G.time * 4) * .5, mob ? .5 : r); }
   // boya dükkânı
   S.av = !P().car && !P().dead && dist(world.spots.av) < 3.4; S.shop = null; const c = P().car; if (c && !P().dead) for (const k of ['boya1', 'boya2']) { if (dist(world.spots[k]) < 5 && c.speed < 3 && (G.stars || c.hp < 95)) S.shop = k; }
 }

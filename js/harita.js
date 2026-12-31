@@ -75,9 +75,9 @@ const prep = (e, i, G) => {
   e.i = i; e.s = [0]; for (let k = 1; k < e.p.length; k++) e.s.push(e.s[k - 1] + hyp(e.p[k][0] - e.p[k - 1][0], e.p[k][1] - e.p[k - 1][1])); e.L = e.s[e.s.length - 1]; const seen = new Set();
   for (let t = 0; t <= e.L + 12; t += 12) { const q = at(e, 1, Math.min(t, e.L)), k = key(Math.floor(q.x / CELL), Math.floor(q.z / CELL)); if (!seen.has(k)) { seen.add(k); G.has(k) ? G.get(k).push(e) : G.set(k, [e]); } }
 };
-const SP = { primary: 13.5, secondary: 11.5, tertiary: 10.5, residential: 8.5, unknown: 7, service: 5 };
+const SP = { primary: 13.5, secondary: 11.5, tertiary: 10.5, residential: 8.5, unclassified: 8.5, unknown: 7, living_street: 5, service: 5 };
 function graph() {
-  N = MAP.N.map(([x, z, c], i) => ({ i, x, z, c, out: [] })); E = MAP.E.map(e => ({ ...e, n: e.n?.replace(/_\d+/, ''), v: SP[e.c] })); PE = [...MAP.ped.map(e => ({ ...e, n: e.n?.replace(/_\d+/, '') })), ...MAP.foot.map(p => ({ p }))]; const lit = new Set(MAP.lit);
+  N = MAP.N.map(([x, z, c], i) => ({ i, x, z, c, out: [] })); E = MAP.E.map(e => ({ ...e, n: e.n?.replace(/_\d+/, ''), v: SP[e.c] || 7 })); PE = [...MAP.ped.map(e => ({ ...e, n: e.n?.replace(/_\d+/, '') })), ...MAP.foot.map(p => ({ p }))]; const lit = new Set(MAP.lit);
   E.forEach((e, i) => { prep(e, i, eg); N[e.a].out.push({ e, d: 1 }); N[e.b].out.push({ e, d: -1 }); }); PE.forEach((e, i) => { e.w = 1.2; e.ped = true; prep(e, i, pgr); });
   for (const n of N) { n.w = Math.max(...n.out.map(q => q.e.w)); n.lit = n.c >= 0 && lit.has(n.c); }
   // kavşak payı: kesen yolun yarı genişliği kadar içeride biter

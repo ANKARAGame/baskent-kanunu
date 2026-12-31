@@ -1,7 +1,7 @@
 // Sıhhiye, Ulus ve Ankara Kalesi: köprüler, tren yolu, surlar, havuzlar ve anıtlar
 import { kar } from './kis.js';
 import { T, hyp, PI, lerp, mat4, clamp } from './util.js';
-import { MAP, SECN, secI, secJ, land, cls, deckY, inMap, altAt } from './harita.js';
+import { MAP, SECN, secI, secJ, land, cls, deckY, inMap, altAt, gecitYol, inPoly, at, yolY } from './harita.js';
 
 export function makeUlus({ G, M, add, scene, post, poly, world, hit, K, cyl, flag, cap }) {
   /* bütün şehre yayılan listelerin hangi parçaya düştüğü */
@@ -42,6 +42,16 @@ export function makeUlus({ G, M, add, scene, post, poly, world, hit, K, cyl, fla
     for (const [x0, z0, x1, z1] of al(S, 'altl')) { let [nx, nz] = D2([x0, z0], [x1, z1], 1); let A = [x0, z0], B = [x1, z1]; const m = altAt((x0 + x1) / 2 + nx * 1.5, (z0 + z1) / 2 + nz * 1.5); if (m && m.c) { nx = -nx; nz = -nz; A = [x1, z1]; B = [x0, z0]; } const n = 4, f = G('flat', x0, z0); for (let k = 0; k < n; k++) { const a = [lerp(A[0], B[0], k / n), lerp(A[1], B[1], k / n)], b = [lerp(A[0], B[0], (k + 1) / n), lerp(A[1], B[1], (k + 1) / n)], Q = (p, i, dy) => [p[0] + nx * i, up(...p, dy), p[1] + nz * i]; f.quad(Q(a, .05, -1.15), Q(b, .05, -1.15), Q(b, .05, .95), Q(a, .05, .95), '#c9c4b7'); f.quad(Q(a, .05, .95), Q(b, .05, .95), Q(b, -.3, .95), Q(a, -.3, .95), '#ddd8cc'); f.quad(Q(b, -.3, 0), Q(a, -.3, 0), Q(a, -.3, .95), Q(b, -.3, .95), '#cfcabd'); f.quad(Q(b, .05, -1.15), Q(a, .05, -1.15), Q(a, -.4, -1.15), Q(b, -.4, -1.15), '#8f8a80'); }
       const y = Math.max(up(...A, 0), up(...B, 0)), p = poly([A[0], A[1], B[0], B[1], B[0] - nx * .3, B[1] - nz * .3, A[0] - nx * .3, A[1] - nz * .3], y + .95); p.lo = y - 1.6; } }
 
+  /* altgeçit bir binanın altından giriyorsa: cephede kapı, içeride tavan ve yan duvar */
+  for (const { p, gec } of D0.b.map(({ p }) => { let a = 1e9, c = 1e9, b = -1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); b = Math.max(b, p[i]); c = Math.min(c, p[i + 1]); d = Math.max(d, p[i + 1]); } return { p, gec: gecitYol().filter(g => { if (g.x1 < a || g.x0 > b || g.z1 < c || g.z0 > d) return false; for (let t = 0; t <= g.e.L; t += 2) { const q = at(g.e, 1, t); if (inPoly(p, q.x, q.z)) return true; } return false; }) }; })) for (const { e, w } of gec) {
+    const f = G('flat', p[0], p[1]), iki = (a, b, c, d, r) => { f.quad(a, b, c, d, r); f.quad(d, c, b, a, r); }, yan = w + 1.2, T = 3.9, K = t => { const q = at(e, 1, t), n = o => [q.x - q.dz * o, q.z + q.dx * o]; return { q, n, y: yolY(e, q.x, q.z), h: land(q.x, q.z) + T }; }, bas = (x, z) => gec.some(g => { if (g.e === e) return false; for (let t = 0; t <= g.e.L; t += 1.5) { const q = at(g.e, 1, t); if (hyp(q.x - x, q.z - z) < g.w) return true; } return false; });
+    let o = null, M = null; for (let t = 0; t <= e.L + 1.9; t += 2) { const k = K(Math.min(t, e.L)), a = altAt(k.q.x, k.q.z), ic_ = inPoly(p, k.q.x, k.q.z); M = null;
+      if (o && ic_ !== o.ic_) { let u0 = t - 2, u1 = Math.min(t, e.L); for (let i = 0; i < 8; i++) { const m = (u0 + u1) / 2, q = at(e, 1, m); inPoly(p, q.x, q.z) === ic_ ? u1 = m : u0 = m; } const m = M = K(u1), s = ic_ ? 1 : -1; let bd = 1e9, ux = 0, uz = 0; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const ex = p[i] - p[j], ez = p[i + 1] - p[j + 1], l2 = ex * ex + ez * ez || 1, c = clamp(((m.q.x - p[j]) * ex + (m.q.z - p[j + 1]) * ez) / l2), d = hyp(p[j] + ex * c - m.q.x, p[j + 1] + ez * c - m.q.z); if (d < bd) { bd = d; ux = ex / Math.sqrt(l2); uz = ez / Math.sqrt(l2); } }
+        let nx = -uz, nz = ux; if ((nx * m.q.dx + nz * m.q.dz) * s > 0) { nx = -nx; nz = -nz; } const g = Math.min(2.2, 1 / Math.max(.3, Math.abs(ux * m.q.dz - uz * m.q.dx))) * (w + .5), P = (a, y, d) => [m.q.x + ux * a + nx * d, y, m.q.z + uz * a + nz * d], y0 = m.y - .3, y1 = m.h, B = (a0, a1, b0, b1, c) => { iki(P(a0, b0, .2), P(a1, b0, .2), P(a1, b1, .2), P(a0, b1, .2), c); iki(P(a0, b0, .02), P(a0, b0, .2), P(a0, b1, .2), P(a0, b1, .02), c); iki(P(a1, b0, .02), P(a1, b0, .2), P(a1, b1, .2), P(a1, b1, .02), c); iki(P(a0, b0, .02), P(a1, b0, .02), P(a1, b0, .2), P(a0, b0, .2), c); };
+        { const A = P(-g, y0, .07), C = P(g, y0, .07), D = P(g, y1, .07), E_ = P(-g, y1, .07), r = '#0a0b0c'; (ux * nz - uz * nx) > 0 ? f.quad(A, C, D, E_, r) : f.quad(C, A, E_, D, r); } B(-g, g, y1 - .05, y1 + .45, '#d3cdbf'); for (const q of [-1, 1]) { const c = P(q * g, 0, -.5); if (!bas(c[0], c[2])) B(Math.min(q * g, q * (g + .4)), Math.max(q * g, q * (g + .4)), y0, y1 + .45, '#d3cdbf'); } }
+      if (o && (ic_ || o.ic_) && !(a && a.c)) { const o_ = ic_ && !o.ic_ && M ? M : o.k, k_ = !ic_ && M ? M : k, V = (k, o, y) => { const c = k.n(o); return [c[0], y, c[1]]; }; iki(V(o_, -yan, o_.h), V(k_, -yan, k_.h), V(k_, yan, k_.h), V(o_, yan, o_.h), '#8f8a80'); for (const s of [-1, 1]) { const c = k.n(s * yan); if (!bas(c[0], c[1])) iki(V(o_, s * yan, o_.y - .2), V(k_, s * yan, k_.y - .2), V(k_, s * yan, k_.h), V(o_, s * yan, o_.h), '#a59f93'); } }
+      o = { ic_, k }; }
+  }
   yield; S0 = SK;
   /* ---------- yaya üstgeçitleri: çelik köprü, iki ucunda merdiven ---------- */
   for (const d of al(S, 'ust')) {

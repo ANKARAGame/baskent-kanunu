@@ -1,13 +1,14 @@
 // Ankara'nın gerçek haritası: arazi, zemin sınıfları ve yol ağı (veri: OpenStreetMap katkıcıları, Overture Maps, SRTM)
 import { clamp, hyp, PI, angDiff } from './util.js';
 export let MAP, Z0 = 0; let ter, bin, NI = 0, NJ = 0, RAS = [];
-/* Harita iki tür dosyadan gelir: genel.json (arazi, yol ağı, köprüler, uzak görünüm) baştan iner, 640 m'lik parçalar (p/i_j.json) oyuncu yaklaştıkça. */
+/* Harita iki tür dosyadan gelir: genel.json (arazi, yol ağı, köprüler, uzak görünüm) baştan iner, 640 m'lik parçalar (p/i_j.json) oyuncu yaklaştıkça.
+   ?v= harita sürümü: bölme numaraları değişince eski ve yeni dosyalar tarayıcı önbelleğinde karışmasın. */
 const ac = async url => { const r = await fetch(url); if (!r.ok) throw new Error('harita ' + r.status); const s = (await r.json()).z; let u; if (Uint8Array.fromBase64) u = Uint8Array.fromBase64(s); else { const t = atob(s); u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); } const b = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true); return [JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), new Uint8Array(b, 4 + n), s.length]; };
 // iki bayt düzlemi (önce alt, sonra üst baytlar) ve zikzak fark çözümü
 const u16 = (B, o, n, k) => B[o + k] | B[o + n + k] << 8, zz = v => (v >>> 1) ^ -(v & 1);
 export let BIN = null, boyut = 0;
 export async function loadMap(url = './harita/') {
-  const [m, B, n] = await ac(url + 'genel.json'); MAP = m; BIN = B; boyut += n; MAP.url = url; Z0 = MAP.Z0;
+  const [m, B, n] = await ac(url + 'genel.json?v=2'); MAP = m; BIN = B; boyut += n; MAP.url = url; Z0 = MAP.Z0;
   { const c = MAP.nx * MAP.nz; ter = new Float32Array(c); for (let j = 0, k = 0; j < MAP.nz; j++) { let v = 0; for (let i = 0; i < MAP.nx; i++, k++) { v = (v + zz(u16(B, 0, c, k))) & 65535; ter[k] = v / 100; } } }
   NI = Math.ceil((MAP.W - MAP.SX) / MAP.SEC); NJ = Math.ceil((MAP.H - MAP.SZ) / MAP.SEC); RAS = new Array(NI * NJ).fill(null); MAP.var = new Uint8Array(NI * NJ); for (const [i, j] of MAP.sek) MAP.var[j * NI + i] = 1;
   graph(); pitInit(); deckInit();
@@ -15,7 +16,7 @@ export async function loadMap(url = './harita/') {
 /* ---------- parçalar ---------- */
 export const SECN = 640, RW = 1344; export const secI = x => Math.floor((x - MAP.SX) / SECN), secJ = z => Math.floor((z - MAP.SZ) / SECN);
 export const secVar = (i, j) => i >= 0 && j >= 0 && i < NI && j < NJ && MAP.var[j * NI + i] === 1;
-export async function secLoad(i, j) { let e; for (let k = 0; k < 4; k++) { try { const [d, B, n] = await ac(`${MAP.url}p/${i}_${j}.json`); boyut += n; return { ...d, B, i, j, x: MAP.SX + i * SECN, z: MAP.SZ + j * SECN }; } catch (q) { e = q; await new Promise(r => setTimeout(r, 700 * (k + 1))); } } throw e; }
+export async function secLoad(i, j) { let e; for (let k = 0; k < 4; k++) { try { const [d, B, n] = await ac(`${MAP.url}p/${i}_${j}.json${MAP.v ? '?v=' + MAP.v : ''}`); boyut += n; return { ...d, B, i, j, x: MAP.SX + i * SECN, z: MAP.SZ + j * SECN }; } catch (q) { e = q; await new Promise(r => setTimeout(r, 700 * (k + 1))); } } throw e; }
 export function secRas(d) { const [o, c] = d.ras, r = new Uint8Array(RW * RW); let k = 0; for (let i = 0; i < c; i++) { const v = u16(d.B, o, c, i), m = v & 16383; r.fill(v >> 14, k, k + m); k += m; } RAS[d.j * NI + d.i] = r; }
 export const secUnras = (i, j) => { RAS[j * NI + i] = null; };
 // zemin parçaları: { kind, ox, oz, v: 1/50 m, i }

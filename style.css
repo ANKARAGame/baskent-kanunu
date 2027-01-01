@@ -57,6 +57,7 @@ button.lis,#pause button.lis{all:unset;cursor:pointer;text-decoration:underline;
 
 #semt{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);background:var(--deep);color:#fff;padding:12px 18px;border-radius:4px;font-weight:600;z-index:5}
 #semt[hidden]{display:none}
+#perde{position:fixed;inset:0;background:#0b1214;opacity:0;transition:opacity .45s;pointer-events:none}
 #ucus{position:fixed;left:50%;bottom:max(5vh,env(safe-area-inset-bottom));transform:translateX(-50%);color:#fff;font-size:15px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none}#ucus[hidden]{display:none}
 .kis #menu{background:linear-gradient(90deg,rgba(16,39,44,.86),rgba(16,39,44,.62) 60%,transparent 88%),linear-gradient(0deg,rgba(16,39,44,.6),transparent 40%)}
 @media(max-width:600px),(max-height:520px){#pause{overflow:auto}#pause header{flex-wrap:nowrap}#pause h2{font-size:26px}#pause header .btns{flex-wrap:nowrap;gap:8px}#pause header button{min-height:44px;padding:0 14px;font-size:15px}#bigw{order:1;flex:none;height:max(220px,calc(100dvh - 130px))}#pause .leg{order:2}#gfxr{order:3}}

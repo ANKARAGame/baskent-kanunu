@@ -38,5 +38,5 @@ export function golgeOnbellek(renderer, scene, sun, surum) {
   };
   return { sifirla() { K[0].R = K[1].R = 0; }, get tam() { return tam; }, get kare() { return kare; } };
 }
-// zayıf ekran kartında gölge kenarı beş yerine tek örnekle yumuşatılır
-export function hafifGolge() { const a = T.ShaderChunk.shadowmap_pars_fragment, b = a.replace(/float phi = interleavedGradientNoise[^;]*;\s*shadow = \([\s\S]*?\) \* 0\.2;/, 'if(shadowRadius>2.5){shadow=0.;float phi=interleavedGradientNoise(gl_FragCoord.xy)*PI2;for(int i=0;i<8;i++)shadow+=texture(shadowMap,vec3(shadowCoord.xy+vogelDiskSample(i,8,phi)*radius,shadowCoord.z));shadow*=.125;}else shadow = texture( shadowMap, shadowCoord.xyz );'); if (b === a) console.warn('gölge sadeleşmedi'); T.ShaderChunk.shadowmap_pars_fragment = b; }
+// zayıf ekran kartında gölge kenarı Düşük ve Orta'da beş yerine tek örnekle, Yüksek'te (radius > 2) sekiz örnekle yumuşatılır
+export function hafifGolge() { const a = T.ShaderChunk.shadowmap_pars_fragment, b = a.replace(/float phi = interleavedGradientNoise[^;]*;\s*shadow = \([\s\S]*?\) \* 0\.2;/, 'if(shadowRadius>2.){shadow=0.;float phi=interleavedGradientNoise(gl_FragCoord.xy)*PI2;for(int i=0;i<8;i++)shadow+=texture(shadowMap,vec3(shadowCoord.xy+vogelDiskSample(i,8,phi)*radius,shadowCoord.z));shadow*=.125;}else shadow=texture(shadowMap,shadowCoord.xyz);'); if (b === a) console.warn('gölge sadeleşmedi'); T.ShaderChunk.shadowmap_pars_fragment = b; }

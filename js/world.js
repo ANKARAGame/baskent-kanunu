@@ -453,7 +453,7 @@ gl_FragColor=vec4(c,1.);
   const sky = new T.Mesh(new T.SphereGeometry(900, 32, 20), mat); sky.frustumCulled = false; sky.renderOrder = 9; // en son: binaların arkasında kalan gök hiç hesaplanmaz
    scene.add(sky);
   const es = new T.Scene(), es2 = new T.Mesh(sky.geometry, mat); es.add(es2); const pm = new T.PMREMGenerator(renderer); let rt = null;
-  const sun = new SunLight(0xfff0dc, 5.2), hemi = new T.HemisphereLight(0xe6e4e0, 0xa8957a, 1.75); sun.castShadow = true; sun.position.copy(DIR); const sh = sun.shadow; sh.camera.near = 1; sh.camera.far = 270; sh.bias = -.00012; sh.normalBias = .035; sh.radius = 1.6; scene.add(sun, hemi); for (const o of [sky, sun, hemi]) o.layers.enable(3); scene.fog = new T.FogExp2(0xffffff, .00098); scene.fog.color.copy(U.hor.value).multiplyScalar(.93);
+  const sun = new SunLight(0xfff0dc, 5.2), hemi = new T.HemisphereLight(0xe6e4e0, 0xa8957a, 1.75); sun.castShadow = true; sun.position.copy(DIR); const sh = sun.shadow; sh.camera.near = 1; sh.camera.far = 270; sh.bias = -.00012; sh.normalBias = .035; sh.radius = 1.6; scene.add(sun, hemi); scene.fog = new T.FogExp2(0xffffff, .00098); scene.fog.color.copy(U.hor.value).multiplyScalar(.93);
   const S = { night: 0, sun, sky, dir: DIR }; world.leafSun.value.copy(sun.color).multiplyScalar(.1);
   S.sade = v => { U.sade.value = v ? 1 : 0; };
   S.kis = v => { KISU.value = v ? 1 : 0; sun.intensity = v ? 2 : 5.2; sun.color.set(v ? 0xfff3e6 : 0xfff0dc); hemi.intensity = v ? 1.9 : 1.75; hemi.color.set(v ? 0xdfe7f2 : 0xe6e4e0); hemi.groundColor.set(v ? 0xaab2be : 0xa8957a); if (v) scene.fog.color.setRGB(.585, .64, .715); else scene.fog.color.copy(U.hor.value).multiplyScalar(.93); world.leafSun.value.copy(sun.color).multiplyScalar(v ? .02 : .1); rt?.dispose(); rt = null; };

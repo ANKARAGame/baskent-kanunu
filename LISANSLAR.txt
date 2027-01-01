@@ -13,7 +13,7 @@ Harita
 
 © OpenStreetMap katkıcıları (https://www.openstreetmap.org/copyright), Overture Maps Foundation (https://overturemaps.org). Yollar, binalar, ağaçlar, duraklar ve parklar Overture Maps’in 2026-12-16 sürümünden alındı. Bazı bina izleri Microsoft’un, bazı yol bilgileri TomTom’un katkısıdır. Hepsinin lisansı ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/).
 
-Yüksel Caddesi’ndeki ağaçların yerleri ve boyları: Meta ve World Resources Institute, High Resolution Canopy Height Maps v2 (https://registry.opendata.aws/dataforgood-fb-forests/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Tepe noktaları çıkarıldı ve sokağa uyarlandı.
+Kızılay merkezindeki ağaçların yerleri ve boyları: Meta ve World Resources Institute, High Resolution Canopy Height Maps v2 (https://registry.opendata.aws/dataforgood-fb-forests/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Tepe noktaları çıkarıldı ve sokağa uyarlandı.
 Bu veriden oyun için türetilen harita da ODbL 1.0 ile paylaşılır. Oyunla birlikte gelen harita klasöründeki dosyalardır (gzip ve base64 ile sıkıştırılmış JSON), aynı şartlarla kullanabilir ve değiştirebilirsin.
 Hangi sokakta ne tür dükkân olduğu Overture Maps’in yer verisinden geldi: Meta, Microsoft ve Uberall (CDLA Permissive 2.0 (https://cdla.dev/permissive-2-0/)), Foursquare (Apache 2.0 (https://www.apache.org/licenses/LICENSE-2.0), Copyright 2024 Foursquare Labs, Inc. All rights reserved. Veri dönüştürüldü.) ve AllThePlaces (CC0). Gerçek işyeri adları kullanılmadı.
 Arazi yüksekliği Terrain Tiles (https://registry.opendata.aws/terrain-tiles/) verisinden: SRTM and GMTED2010 terrain data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration. Produced using Copernicus data and information funded by the European Union, EU-DEM layers.
@@ -24,7 +24,7 @@ MakeHuman (http://www.makehumancommunity.org) ve topluluğunun gövde, kıyafet 
 
 Dokular
 
-Asfalt, sıva, beton, çim ve ağaç kabuğu Poly Haven (https://polyhaven.com/license) fotoğraflarından, CC0 1.0: forrest_ground_03, sandstone_cracks, rock_05, aerial_grass_rock, bark_brown_02. Yüksel Caddesi’nin cephe, kaldırım ve yol dokuları da oradan: painted_plaster_wall, plastered_wall, marble_01, stone_tile_wall, red_brick_03, pebble_cemented_floor, concrete_pavement_02, granite_tile, pavement_06, asphalt_04, painted_metal_shutter, concrete_wall_008, grey_plaster_02. Renkleri ve boyutları değiştirildi.
+Asfalt, sıva, beton, çim ve ağaç kabuğu Poly Haven (https://polyhaven.com/license) fotoğraflarından, CC0 1.0: forrest_ground_03, sandstone_cracks, rock_05, aerial_grass_rock, bark_brown_02. Kızılay merkezinin cephe, kaldırım ve yol dokuları da oradan: painted_plaster_wall, plastered_wall, marble_01, stone_tile_wall, red_brick_03, pebble_cemented_floor, concrete_pavement_02, granite_tile, pavement_06, asphalt_04, painted_metal_shutter, concrete_wall_008, grey_plaster_02. Renkleri ve boyutları değiştirildi.
 
 Yazı tipi
 

@@ -1,4 +1,5 @@
 // Giriş noktası: sahne, kamera, denetimler, menü
+import { ortmeKur, ORT } from './ortme.js';
 import { T, clamp, lerp, damp, angDiff, hyp, PI, pick, loadImages } from './util.js';
 import { makeGrass } from './cim.js';
 import * as W from './world.js';
@@ -14,6 +15,7 @@ import { GUNS, ORDER, give, eskiKayit } from './guns.js';
 import * as Cem from './cember.js';
 import { makePost } from './post.js';
 import { golgeOnbellek, hafifGolge } from './golge.js';
+import { hafifIsik, keskinKur } from './hafif.js';
 import { KAR, makeYagis } from './kis.js';
 import * as Gar from './garaj.js';
 import * as Bas from './basari.js';
@@ -50,13 +52,13 @@ async function isit() {
   try { draw(); await bekle(); const D = [...tek.values()], hazir = []; let k = 0, sure = true; const isci = async () => { while (sure && k < D.length) { const o = D[k++]; await derle(o); hazir.push(o); $('loadb').style.width = 94 + hazir.length / D.length * 3 + '%'; } };
     await Promise.race([Promise.all(Array.from({ length: 6 }, isci)), new Promise(r => setTimeout(r, 8000))]); sure = false; // yetişmeyenler oyun açıkken hazır oldukça belirir
     for (const o of [...hazir]) { if (performance.now() - bas > 12000) break; for (const m of [].concat(o.material)) bilinen.add(m); const c = o.frustumCulled, ust = []; for (let p = o; p; p = p.parent) if (!p.visible) { ust.push(p); p.visible = true; } o.frustumCulled = false; draw(); o.frustumCulled = c; for (const p of ust) p.visible = false; $('loadb').style.width = 97 + ++i / hazir.length * 2 + '%'; await bekle(); } } finally { renderer.setScissorTest(false); for (const o of L) o.visible = true; golge.sifirla(); }
-  isindi = true; draw(); await bekle();
+  isindi = true; ort = ortmeKur(renderer, scene); draw(); await bekle();
 }
 async function boot() {
   const yazi = Promise.race([Promise.all([document.fonts.load('900 40px Archivo', 'ŞĞİ'), document.fonts.load('500 16px Archivo', 'ŞĞİ')]), new Promise(r => setTimeout(r, 2500))]).catch(() => { });
   await bar(6, 'Sahne kuruluyor');
   try { renderer = new T.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' }); } catch { $('loadt').textContent = 'Bu tarayıcıda WebGL açılamadı. Donanım hızlandırmayı aç ya da başka bir tarayıcı dene.'; return; }
-  zayif = zayifKart(renderer.getContext()); if (zayif) hafifGolge();
+  zayif = zayifKart(renderer.getContext()); if (zayif) { hafifGolge(); hafifIsik(); renderer.capabilities.getMaxAnisotropy = () => 4; }
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.14; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
   scene = new T.Scene(); cam = new T.PerspectiveCamera(60, 1, .25, 2600); 
   // dokular, ilk görünen kişiler ve harita birlikte iner; telefonda dokuların yarı boyu yeter
@@ -96,14 +98,16 @@ function nefes(dt) { if (!KAR.x || (nefesT -= dt) > 0) return; nefesT = .45; con
 function showQ() { document.querySelectorAll('#mevsim button').forEach((b, i) => b.setAttribute('aria-pressed', i === KAR.x)); document.querySelectorAll('#gfx button').forEach((b, i) => b.setAttribute('aria-pressed', i === level)); $('gfxd').textContent = QL[level].d; $('gfxf').textContent = fpsA[level] ? `Bu ayarda ölçülen akıcılık: saniyede ${Math.round(fpsA[level])} kare` : 'Akıcılığı görmek için bu ayarla biraz oyna'; if (state === 'pause') { W.world.update(G.time, 0, sky.night); sky.update(hour, G.time, sky.sky.position); draw(); Bas.kare(renderer.domElement); const c = $('gfxp'); c.getContext('2d').drawImage(renderer.domElement, 0, 0, c.width, c.height); } }
 /* Düşük ve Orta: sahne kenar yumuşatmalı ara hedefe çizilip ekrana kopyalanır. Tuvalin kendisi yumuşatılmaz:
    Yüksek'in kendi hedefi zaten yumuşatılmış, ikinci kez yumuşatmak boşa giderdi. isXRRenderTarget: renkler ekrana çizilir gibi işlensin */
-let duz = null;
+let duz = null, keskin = null;
 function duzCiz() {
   const w = renderer.domElement.width, h = renderer.domElement.height, gl = renderer.getContext(); if (!duz) { duz = new T.WebGLRenderTarget(w, h, { samples: 4, resolveDepthBuffer: false }); duz.isXRRenderTarget = true; duz.texture.colorSpace = T.SRGBColorSpace; duz.texture.internalFormat = 'RGBA8'; } duz.setSize(w, h); duz.scissorTest = renderer.getScissorTest(); if (duz.scissorTest) renderer.getScissor(duz.scissor);
   renderer.setRenderTarget(duz); renderer.render(scene, cam); renderer.setRenderTarget(null);
+  if (zayif && renderer.getPixelRatio() < devicePixelRatio - .02 && !duz.scissorTest) { keskin ||= keskinKur(renderer); return keskin(duz.texture, level ? .12 : .17); }
   const f = renderer.properties.get(duz).__webglFramebuffer; renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, f); gl.disable(gl.SCISSOR_TEST); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
 }
-let isindi = false; function draw() { if (isindi) yeniler(); const F = G.player.car || G.player; const c = cam.position; yagis(cam, G.time, level, renderer.domElement.height, !!KAR.x && !W.altta(c.x, c.z, c.y)); if (level === 2) grass ||= makeGrass(renderer, scene); probe(tmpV.set(F.x, F.y + 1.1, F.z), level === 2); grass?.(F, cam, W.world.wind.value, level === 2 && !KAR.x); if (level < 2) { duzCiz(); } else post.render(scene, cam, { ao: level === 2, shafts: !KAR.x, exp: renderer.toneMappingExposure, sun: sky.dir, night: sky.night, time: G.time }); }
-function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, QL[level].px[0] * (touch && !level ? 1.6 : 1)) * QL[level].px[1] * qual); renderer.setSize(w, h, false); post.size(renderer.domElement.width, renderer.domElement.height); cam.aspect = w / h; cam.updateProjectionMatrix(); if (G.points) G.points.material.uniforms.k.value = renderer.domElement.height * .9; if (state === 'pause') { fitMap(); H.drawBig(); } }
+let isindi = false, ort = null; function draw() { if (isindi) yeniler(); const F = G.player.car || G.player; const c = cam.position; yagis(cam, G.time, level, renderer.domElement.height, !!KAR.x && !W.altta(c.x, c.z, c.y)); if (level === 2) grass ||= makeGrass(renderer, scene); probe(tmpV.set(F.x, F.y + 1.1, F.z), level === 2); grass?.(F, cam, W.world.wind.value, level === 2 && !KAR.x); ort?.(cam); if (level < 2) { duzCiz(); } else post.render(scene, cam, { ao: level === 2, shafts: !KAR.x, exp: renderer.toneMappingExposure, sun: sky.dir, night: sky.night, time: G.time }); }
+// zayıf kartta Orta ekranın kendi noktasıyla, Düşük onun yüzde 72'siyle çizilir; aradaki yumuşama keskinleştirmeyle kapanır
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, (zayif && level === 1 ? 1 : QL[level].px[0]) * (touch && !level ? 1.6 : 1)) * (zayif && !level ? .72 : QL[level].px[1]) * qual); renderer.setSize(w, h, false); post.size(renderer.domElement.width, renderer.domElement.height); cam.aspect = w / h; cam.updateProjectionMatrix(); if (G.points) G.points.material.uniforms.k.value = renderer.domElement.height * .9; if (state === 'pause') { fitMap(); H.drawBig(); } }
 
 function act(code) {
   if (state === 'over') return; if (code === 'KeyF') I.use = true; if (code === 'KeyQ') Cem.ac(); if (/^Digit[1-6]$/.test(code)) { Cem.kapat(); G.player.pick(ORDER[code[5] - 1]); } if (code === 'KeyR' && !G.player.car) G.player.reload(); if (code === 'KeyE') { if (S.offer) M.start(S.offer); else if (S.yer) shopOpen(S.yer); else if (S.av) shopOpen('av'); else if (S.shop) M.repaint(); else if (S.git && bosta()) taksiyle(); else if (touch && G.player.car?.type === 'taxi' && !S.active && !S.fare && G.player.car.speed < 1) M.toggleTaxi(); else I.use = true; } if (code === 'KeyH') A.honk(); if (code === 'KeyC') zoom = (zoom + 1) % 3; if (code === 'KeyT') M.toggleTaxi(); if (code === 'KeyR' && G.player.car) { A.radio.i = (A.radio.i + 1) % 4; } if (code === 'KeyG') S.cyc = (S.cyc || 0) + 1; if (code === 'Enter') skip = true;
@@ -203,5 +207,5 @@ function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (state === 'pause' || state === 'shop' || state === 'bekle' || window.__manual) { if (state !== 'play') A.step(raw, state); return; } const dt = clamp(raw, .001, .06); frame(dt); draw();
   denetle(raw);
 }
-window.__game = { G, S, M, W, Sim, H, Y, Gar, Bas, kurslar, get cam() { return cam; }, set hour(v) { fixH = v; }, get hour() { return hour; }, set yaw(v) { yaw = v; idle = 0; }, set pitch(v) { pitch = v; }, get state() { return state; }, get golge() { return golge; }, get zayif() { return zayif; }, get qual() { return qual; }, frame, draw, set level(v) { level = v; applyQ(); }, info: () => renderer.info.render, I, K, act };
+window.__game = { ORT, G, S, M, W, Sim, H, Y, Gar, Bas, kurslar, get cam() { return cam; }, set hour(v) { fixH = v; }, get hour() { return hour; }, set yaw(v) { yaw = v; idle = 0; }, set pitch(v) { pitch = v; }, get state() { return state; }, get golge() { return golge; }, get zayif() { return zayif; }, get qual() { return qual; }, frame, draw, set level(v) { level = v; applyQ(); }, info: () => renderer.info.render, I, K, act };
 boot();

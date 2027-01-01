@@ -111,6 +111,13 @@ export function makeCevre({ G, M, poly, post, world, instC, flag, GEO, hit, near
       m(0, .1, 0, 2.1, .9, 2.1, '#cfcabe'); m(0, .95, 0, 1.8, .8, 1.8, '#e9e6dd'); m(0, 1.75, 0, 1.74, .85, 1.74, '#31434b'); for (const i of [-.87, .87]) for (const j of [-.87, .87]) m(i, 1.75, j, .1, .9, .1, '#e9e6dd'); m(0, 2.3, 0, 2.3, .22, 2.3, '#8f3326'); poly([[-.95, -.95], [.95, -.95], [.95, .95], [-.95, .95]].flatMap(([i, j]) => P(a + i, b + j)), y + 2.4);
       const sg = Math.sign(a), d = P(sg * (w + .35), b * .45), yd = land(...d) + .12; if (bos(d, .15)) { const f = G('flat', ...d); f.add(BX, mat4(d[0], yd + .5, d[1], 0, h, 0, .3, 1, .3), '#e3a526'); const e = P(sg * (w + .35 - .5), b * .45); for (let i = 0; i < 5; i++) { const u0 = i / 5, u1 = (i + 1) / 5, L = Math.min(3.6, w * 1.3), v = u => [d[0] + (e[0] - d[0]) * u * L * .5, yd + .95 + u * L * .95, d[1] + (e[1] - d[1]) * u * L * .5]; boru(f, v(u0), v(u1), .05, i % 2 ? '#d2402f' : '#f2f2ee', 5); } post(d[0], d[1], .18, 1); } break; } }
 
+  /* ---------- sundurma ve benzinlik saçağı: veride çatı olarak kayıtlı, duvarsız yapılar ---------- */
+  // dönük kutu: a sağa, b ileri, y zeminden
+  const kutular = (x, z, h, y, mat = 'flat') => (a, yy, b, w, hh, d, c) => { const r = yer(x, z, h)(a, b); G(mat, x, z).add(BX, mat4(r[0], y + yy, r[1], 0, h, 0, w, hh, d), c); };
+  const enY = (P, w, d) => Math.max(...[[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].map(([i, j]) => land(...P(i * w / 2, j * d / 2)))) + .15;
+  const ayak = (P, a, b, y, r, c, x, z, zor) => { const q = P(a, b); if (cls(...q) === 0 || !zor && hit(q[0], q[1], .2)) return; const y0 = land(...q) - .2; G('flat', x, z).add(new T.CylinderGeometry(r, r, y - y0, 8), mat4(q[0], (y + y0) / 2, q[1]), c); post(q[0], q[1], r + .05, y - y0); };
+  const sundurma = (x, z, h, L, W, akar) => { const P = yer(x, z, h), A = L * W, H = A < 45 ? 2.7 : A < 250 && !akar ? 3.5 : 5, y = enY(P, W, L) + H, B = kutular(x, z, h, y), c = ['#8b9296', '#7b5344', '#6b7a6f'][Math.abs(Math.round(x)) % 3]; B(0, .08, 0, W, .16, L, c); B(0, -.08, 0, W - .1, .16, L - .1, '#c9cac6'); const nl = Math.max(1, Math.round(L / 6.5)), nw = Math.max(1, Math.round(W / 9)), e = Math.min(.5, W * .12); for (let i = 0; i <= nl; i++) for (let j = 0; j <= nw; j++) if (i === 0 || i === nl || j === 0 || j === nw || A > 400) ayak(P, -W / 2 + e + (W - 2 * e) * j / nw, -L / 2 + e + (L - 2 * e) * i / nl, y, A < 45 ? .05 : .11, '#7d8588', x, z); };
+
   /* ---------- oyun parkı takımlarının çarpışması ---------- */
   const kati = (P, w, d, ust) => { const q = [P(-w / 2, -d / 2), P(w / 2, -d / 2), P(w / 2, d / 2), P(-w / 2, d / 2)]; poly(q.flat(), Math.max(...q.map(p => land(...p))) + ust); };
   const DIK = { ok: [[-.75, -1.85], [.75, -1.85], [-.75, -.35], [.75, -.35]], sa: [[-1.1, -2], [1.1, -2], [-1.1, 2], [1.1, 2]], s4: [-3.9, 0, 3.9].flatMap(b => [[-1.2, b], [1.2, b]]), bo: [[-2.05, -3.85], [-.35, -3.85], [-2.05, -2.15], [-.35, -2.15], [-2.05, .25], [-.35, .25], [-2.05, 1.95], [-.35, 1.95], [.45, .25], [2.15, .25], [.45, 1.95], [2.15, 1.95]], km: [[-1.55, -1.55], [1.55, -1.55], [-1.55, 1.55], [1.55, 1.55]], fi: [[0, -3.5], [0, -1.2], [-.55, 1.1], [.55, 1.1], [0, 3.3]] }, KAT = { ok: [[0, 1, .7, 2, .8]], bo: [[1.3, 3.6, .8, 2.9, .9], [3.8, 1.1, 2.9, .8, .9], [-1.2, 2.5, 1.6, 1, 1]], km: [[0, 0, 1.9, 1.9, .8]] }, TEK = { ta: .35, ya: .35, do: 1.15, pi: .5 };
@@ -124,6 +131,7 @@ export function makeCevre({ G, M, poly, post, world, instC, flag, GEO, hit, near
       else if (t === 'by') flag(x, z, .68);
       else if (t === 'kg' || t === 'ks') kapi(t, x, z, h, e[4], e[5]);
       else if (SAHA[t === 'y' ? 'b' : t]) { const P = yer(x, z, h), p2 = []; SAHA[t === 'y' ? 'b' : t](P, e[4], e[5], p2, t === 'y'); for (const [X, Z, k] of p2) { po.push([X, Z, k < 0 ? h : h + PI]); const H = k < 0 ? h : h + PI; post(X - Math.sin(H) * .95, Z - Math.cos(H) * .95, .14, 3.4); } yield; }
+      else if (t === 'su') sundurma(x, z, h, e[4], e[5], e[6]);
       else if (MODEL[t]) { ek(t, [x, z, h]); carp(t, x, z, h); }
       if (++n % 60 === 0) yield; }
     if (po.length) L.pota = po; for (const k in L) instC(GEO['cv_' + k], M.flat, L[k], q => mat4(q[0], land(q[0], q[1]) + .14, q[1], 0, q[2], 0), 2, 160); yield; };

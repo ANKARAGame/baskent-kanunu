@@ -13,7 +13,12 @@ const X0 = 150, BOLGE = [
   ['kolej', [[940, -330], [1640, -330], [1900, -250], [2080, 200], [2080, 760], [1900, 860], [940, 860]]],
   ['bakanlik', [[250, 900], [1300, 850], [1350, 1250], [1300, 1950], [620, 1950], [300, 1450], [250, 1300]]],
   ['kavaklidere', [[430, 1900], [1500, 1900], [1750, 2200], [1750, 2900], [1500, 3250], [430, 3250]]],
-  ['cankaya', [[250, 3200], [1650, 3200], [1700, 3700], [1000, 4600], [650, 4700], [250, 4450]]]
+  ['cankaya', [[250, 3200], [1650, 3200], [1700, 3700], [1000, 4600], [650, 4700], [250, 4450]]],
+  ['bahceli', [[-1640, -850], [-1540, -800], [-1010, 430], [-1000, 540], [-1660, 1040], [-1760, 1060], [-2860, 1060], [-2910, 850], [-2910, 450], [-2850, 100], [-2480, -700], [-2150, -850]]],
+  ['anittepe', [[-880, -1060], [-780, -990], [-540, -700], [-540, 560], [-720, 620], [-1010, 540], [-1540, -800], [-1000, -1060]]],
+  ['ayranci', [[430, 1900], [430, 3200], [250, 3260], [-540, 3210], [-540, 3120], [-120, 1900]]],
+  ['aziziye', [[250, 3230], [650, 4700], [620, 4860], [-50, 4870], [-480, 4700], [-540, 3180], [-460, 3150]]],
+  ['dikmen', [[-480, 3160], [90, 5400], [80, 5600], [-200, 6190], [-1260, 6190], [-1260, 3250], [-540, 3160]]]
 ].map(([ad, P]) => ({ ad, P, K: P.map((a, i) => [a, P[(i + 1) % P.length]]), x0: Math.min(...P.map(p => p[0])), x1: Math.max(...P.map(p => p[0])), z0: Math.min(...P.map(p => p[1])), z1: Math.max(...P.map(p => p[1])) }));
 const bIcte = (B, x, z) => { if (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1) return false; for (const [a, b] of B.K) if ((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false; return true; };
 const bolge = (x, z) => { for (const B of BOLGE) if (bIcte(B, x, z)) return B.ad; return null; }, icte = (x, z) => !!bolge(x, z);
@@ -76,7 +81,8 @@ export const dq = (g, a, b, c, d, cl, uv, s) => { const k = g.c.length; g.quad(a
 
 /* ---------- zemin: üçgenler sokak şeridinde kesilir, içeride kalan parçalar yeni dokuyla döşenir ---------- */
 const kes = (P, a, b) => { const I = [], O = [], n = P.length, f = p => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]); for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n], u = f(p), v = f(q); if (u >= 0) I.push(p); if (u <= 0) O.push(p); if (u > 0 && v < 0 || u < 0 && v > 0) { const t = u / (u - v), m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; I.push(m); O.push(m); } } return [I.length > 2 ? I : null, O.length > 2 ? O : null]; };
-const UVY = (k, s) => p => { const a = (p[0] - s.a[0]) * s.dx + (p[1] - s.a[1]) * s.dz + s.s, o = (p[0] - s.a[0]) * -s.dz + (p[1] - s.a[1]) * s.dx; return [U(k, o / KM[k]), a / KM[k]]; };
+// kat sayısı U'da 64'lük dilimlere sığsın diye sokaktan uzak parçalar tam döşeme boyu kaydırılır
+const UVY = (k, s, P) => { const of = p => ((p[0] - s.a[0]) * -s.dz + (p[1] - s.a[1]) * s.dx) / KM[k]; let q = 0; if (P) { const O = P.map(of), a = Math.min(...O), b = Math.max(...O); if (a < -31 || b > 31) q = Math.round((a + b) / 2); } return p => [U(k, of(p) - q), ((p[0] - s.a[0]) * s.dx + (p[1] - s.a[1]) * s.dz + s.s) / KM[k]]; };
 // true: üçgen ele alındı (en azından bir kısmı bölgelerin içinde)
 YK.ucgen = (G, kind, A, B, C, UV, renk, dy) => { if (kind !== 'ped' && kind !== 'walk' && kind !== 'road') return false; const x0 = Math.min(A[0], B[0], C[0]), x1 = Math.max(A[0], B[0], C[0]), z0 = Math.min(A[1], B[1], C[1]), z1 = Math.max(A[1], B[1], C[1]);
   let dis = [[A, B, C]], oldu = false; for (const b of BOLGE) { if (!dis.length) break; if (x0 > b.x1 || x1 < b.x0 || z0 > b.z1 || z1 < b.z0) continue; const yeni = []; for (const P0 of dis) { let P = P0; const par = []; if (!P.every(p => bIcte(b, ...p))) for (const [a, c] of b.K) { const [i, o] = kes(P, a, c); if (o) par.push(o); P = i; if (!P) break; } if (P) { yeni.push(...par); oldu = true; zemin(G, kind, P, b, dy); } else yeni.push(P0); } dis = yeni; }
@@ -84,7 +90,8 @@ YK.ucgen = (G, kind, A, B, C, UV, renk, dy) => { if (kind !== 'ped' && kind !== 
 const asfalt = (G, P, dy) => yaz(G('ykyol', P[0][0], P[0][1]), P, dy, '#ffffff', p => { const q = Math.floor(((P[0][0] - X0) / 6 + 16) / 32) * 32; return [U(K.asfalt, (p[0] - X0) / 6 - q), p[1] / 6]; });
 function zemin(G, kind, P, b, dy) { const yol = kind === 'road', kale = b.ad === 'kale'; if (yol && !kale) return asfalt(G, P, dy);
   // Kale'nin dar sokakları andezit parke, araç yolu da kaldırım da
-  const ko = (P, s) => { if (yol && s.w > 4) return asfalt(G, P, dy); if (kale && s.w <= 4) return yaz(G(yol ? 'ykyol' : 'ykz', P[0][0], P[0][1]), P, dy, yol ? '#e9dfd6' : '#fff4e8', UVY(K.parke, s)); const k = kind === 'ped' || s.yaya || s.genis ? K.granit : K.kilit; yaz(G('ykz', P[0][0], P[0][1]), P, dy, k === K.kilit ? '#f4eee6' : s.genis ? '#ece4da' : '#ffffff', UVY(k, s)); };
+  const ko = (P, s) => { if (yol && s.w > 4) return asfalt(G, P, dy); if (kale && s.w <= 4) return yaz(G(yol ? 'ykyol' : 'ykz', P[0][0], P[0][1]), P, dy, yol ? '#e9dfd6' : '#fff4e8', UVY(K.parke, s, P)); // Anıtkabir'in avlusu ve yolları traverten
+    if (b.ad === 'anittepe' && kind === 'ped') return yaz(G('ykz', P[0][0], P[0][1]), P, dy, '#efe6d4', UVY(K.kaplama, s, P)); const k = kind === 'ped' || s.yaya || s.genis ? K.granit : K.kilit; yaz(G('ykz', P[0][0], P[0][1]), P, dy, k === K.kilit ? '#f4eee6' : s.genis ? '#ece4da' : '#ffffff', UVY(k, s, P)); };
   const x0 = Math.min(...P.map(p => p[0])), x1 = Math.max(...P.map(p => p[0])), z0 = Math.min(...P.map(p => p[1])), z1 = Math.max(...P.map(p => p[1]));
   let kalan = [P]; for (const s of yakinlar(x0, z0, x1, z1)) { if (!kalan.length) break; if (s.x0 > x1 || s.x1 < x0 || s.z0 > z1 || s.z1 < z0) continue; const yeni = []; for (let P of kalan) { const par = [], P0 = P; for (let k = 0; k < 4 && P; k++) { const [i, o] = kes(P, s.Q[k], s.Q[(k + 1) % 4]); if (o) par.push(o); P = i; } if (P) { yeni.push(...par); ko(P, s); } else yeni.push(P0); } kalan = yeni; }
   for (const P of kalan) { let x = 0, z = 0; for (const p of P) { x += p[0] / P.length; z += p[1] / P.length; } ko(P, yon(x, z)); } }
@@ -105,7 +112,9 @@ const TUR = {
   teras: { du: K.siva, pen: [.1, .12, .9, 2.55], renk: ['#f3efe6', '#eadfce', '#e8e6e0', '#ecd9c2'], serit: 1 } };
 const SEMT = { kizilay: [['bant', 'kafes', 'bant', 'traverten'], ['mozaik', 'serpme', 'bant', 'mozaik', 'kafes', 'traverten', 'serpme', 'tugla']], sihhiye: [['bant', 'traverten', 'dikey', 'kafes'], ['serpme', 'mozaik', 'traverten', 'bant', 'serpme', 'han', 'tugla']], ulus: [['dikey', 'bant', 'kafes', 'dikey'], ['dikey', 'bant', 'han', 'dikey', 'mozaik', 'kafes', 'serpme']], kale: [['bant'], ['serpme', 'han', 'mozaik', 'serpme']],
   maltepe: [['bant', 'kafes', 'dikey', 'teras'], ['serpme', 'mozaik', 'serpme', 'bant', 'tugla', 'kafes']], kolej: [['bant', 'kafes', 'teras'], ['serpme', 'mozaik', 'tugla', 'serpme', 'mozaik', 'bant']], bakanlik: [['bant', 'traverten', 'dikey'], ['traverten', 'mozaik', 'serpme', 'bant', 'teras', 'kafes']],
-  kavaklidere: [['teras', 'bant', 'traverten', 'kafes'], ['teras', 'traverten', 'mozaik', 'tugla', 'bant', 'teras']], cankaya: [['teras', 'bant', 'teras', 'kafes'], ['teras', 'serpme', 'tugla', 'teras', 'mozaik', 'traverten']] };
+  kavaklidere: [['teras', 'bant', 'traverten', 'kafes'], ['teras', 'traverten', 'mozaik', 'tugla', 'bant', 'teras']], cankaya: [['teras', 'bant', 'teras', 'kafes'], ['teras', 'serpme', 'tugla', 'teras', 'mozaik', 'traverten']],
+  bahceli: [['bant', 'teras', 'kafes'], ['serpme', 'tugla', 'serpme', 'mozaik', 'bant', 'teras', 'traverten']], anittepe: [['bant', 'kafes'], ['mozaik', 'serpme', 'serpme', 'tugla', 'bant']], ayranci: [['teras', 'bant', 'kafes'], ['mozaik', 'teras', 'serpme', 'tugla', 'bant', 'serpme']],
+  aziziye: [['teras', 'bant', 'teras'], ['teras', 'serpme', 'mozaik', 'tugla', 'serpme']], dikmen: [['teras', 'bant', 'kafes', 'teras'], ['serpme', 'teras', 'serpme', 'mozaik', 'tugla', 'serpme']] };
 YK.tur = (b, R) => { const a = b.k === 'tas' ? ['han'] : SEMT[b.yb || 'kizilay'][b.f >= 8 ? 0 : 1]; const ad = pick(a, R), t = TUR[ad]; return { ad, t, tint: pick(t.renk, R), acc: pick(MOZ, R), cer: pick(['#f4f3ef', '#f4f3ef', '#f4f3ef', '#6a4a33', '#3c4246'], R), sac: R(), apt: R() * 8 | 0, ray: R(), bal: R() * 3 | 0, gaz: R() < .7 }; };
 YK.duz = (g, Q, L, ya, yb, cl) => { const k = KM[K.siva]; dq(g, Q(0, 0, ya), Q(L, 0, ya), Q(L, 0, yb), Q(0, 0, yb), cl, [[U(K.siva, -L / 2 / k), ya / k], [U(K.siva, L / 2 / k), ya / k], [U(K.siva, L / 2 / k), yb / k], [U(K.siva, -L / 2 / k), yb / k]], [.8, .8, 1, 1]); };
 const DIGER = ['KAFE', 'BÜFE', 'KİTABEVİ', 'GİYİM', 'DÖNER', 'KIRTASİYE', 'TELEFON', 'KİRALIK'];

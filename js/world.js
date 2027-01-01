@@ -196,6 +196,7 @@ export async function build(scene) {
   M.sur = detail(new T.MeshStandardMaterial({ vertexColors: true, roughness: .92 }), 'kesme', .2, .8);
   { const C = canvas(256, 256, g => { g.fillStyle = '#6e675d'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const v = 90 + R() * 95 | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 16})`; g.beginPath(); g.ellipse(R() * 256, R() * 256, 2 + R() * 3, 1.5 + R() * 2.5, R() * 3, 0, 7); g.fill(); } }); M.balast = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: cTex(C, 1), normalMap: normalFrom(C, 2) }); }
   if (YK.acik) { await ykYukle(); if (YK.acik) await ykMalzeme(M, room, kar, nefes, scene); }
+  M.kale = IMG.sur ? detail(new T.MeshStandardMaterial({ vertexColors: true, roughness: .92 }), 'sur', .3, .92) : M.sur;
   M.ince = M.flat; world.mats = M; M.tunel = kar(M.road.clone(), 1); M.saha = kar(M.road.clone(), 5); kar(M.road, 2); kar(M.walk, 5); // tünelin içine kar yağmaz
   await nefes();
 
@@ -358,7 +359,7 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
   for (const n of ND) secOf(n.x, n.z)?.nd.push(n); for (const e of MAP.ped) { const g = new Set(e.p.map(q => secOf(q[0], q[1]))); for (const s of g) s?.pe.push(e); }
   const uzak = world.uzak = makeUzak({ scene, M, geo: GEO.tepe, leaf: mClump, SEC, sk });
   const OPAK = ['ykz', 'ykyol', 'yk', 'ykcam', 'ykray', 'road', 'peron', 'tunel', 'walk', 'grass', 'ped', 'paint', 'iz', 'su', 'balast'];
-  function* paket(ch, f) { for (const [k, g] of ch) { if (!g.i.length) continue; const m = k.split('|')[0], me = new T.Mesh(g.pack(!['flat', 'ince', 'sur'].includes(m)), M[m]); me.receiveShadow = true; me.castShadow = !OPAK.includes(m) && (m !== 'ince' && m !== 'ykince' && m !== 'ykray' || world.inceSh !== false); me.userData.kind = m; f(me, m, k); yield; } ch.clear(); }
+  function* paket(ch, f) { for (const [k, g] of ch) { if (!g.i.length) continue; const m = k.split('|')[0], me = new T.Mesh(g.pack(!['flat', 'ince', 'sur', 'kale'].includes(m)), M[m]); me.receiveShadow = true; me.castShadow = !OPAK.includes(m) && (m !== 'ince' && m !== 'ykince' && m !== 'ykray' || world.inceSh !== false); me.userData.kind = m; f(me, m, k); yield; } ch.clear(); }
   function* kur(s) {
     const d = s.d, tr = d.trees = (d.trees || []).filter(q => !nearSpot(q[0], q[1], 9) && deckY(q[0], q[1], 1e9, null, -1.6) < -90), bn = d.bins = (d.bins || []).filter(q => !nearSpot(q[0], q[1], 9)), lm = d.lamps ||= [], bs = d.bens ||= []; Rn = rng(1923 + s.i * 7919 + s.j * 104729);
     yield* secRas(d); yield; yield* zemin(s);

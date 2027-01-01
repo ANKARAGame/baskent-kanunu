@@ -65,7 +65,7 @@ const QL = [
   { n: 'Yüksek', d: 'En güzel görüntü. Uzak tepeler, arabalarda canlı yansıma, sallanan çimen, ışık huzmeleri, köşe gölgeleri ve daha kalabalık sokaklar. Güçlü ekran kartı ister.', sm: 3072, sf: 270, lod: 150, far: 1200, tile: 480, ince: 400, view: 2600, fog: .00098, px: [2, 1], car: 26, ped: 42, sit: 26 }], fpsA = [0, 0, 0];
 function applyQ() {
   const q = QL[level], s = sky.sun.shadow, w = W.world, k = touch ? .6 : 1; if (s.mapSize.x !== q.sm) { s.mapSize.set(q.sm, q.sm); s.map?.dispose(); s.map = null; } s.camera.far = q.sf; w.lodD = q.lod; w.farD = q.far; w.tileR = q.tile; w.inceD = q.ince; w.inceSh = level > 1; sky.sade(level === 0); golge.sifirla();
-  w.kademe(); cam.far = q.view; if (scene.fog) scene.fog.density = q.fog * (KAR.x ? 1.3 : 1); G.traffic = Math.round(q.car * k); G.crowd = Math.round(q.ped * k); G.sitMax = Math.round(q.sit * k); qual = 1; slow = 0; frames = 0; resize(); showQ();
+  w.kademe(); cam.far = q.view; if (scene.fog) scene.fog.density = q.fog * (KAR.x ? 1.3 : 1); G.traffic = Math.round(q.car * k); G.crowd = Math.round(q.ped * k); G.sitMax = Math.round(q.sit * k); qual = 1; slow = 0; frames = 0; yarim = false; resize(); showQ();
 }
 // yaz ya da kış: kar bütün malzemelerde tek uniformla açılır, gök, ışık ve ağaç dalları değişir
 function mevsim(v) { KAR.x = v; document.body.classList.toggle('kis', !!v); W.world.kisAgac(v); sky.kis(v); golge?.sifirla(); if (scene.fog) scene.fog.density = QL[level].fog * (v ? 1.3 : 1); }
@@ -160,10 +160,13 @@ function frame(dt) {
 }
 const tmpV = new T.Vector3(); const NOI = { mx: 0, mz: 0, thr: 0, steer: 0 };
 let sureK = 0; // son ayar değişikliğinden beri geçen süre
+/* Zayıf kart saniyede 60 kareyi tutturamıyorsa oyun düzenli 30 kareye geçer: kareler eşit aralıkla gelir ve ekran kartında tarayıcının kendisine de yer kalır.
+   Aksi halde kart hep dolu kalır, yalnız oyun değil tarayıcı da takılır. */
+let yarim = false;
 function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (state === 'pause' || state === 'shop' || state === 'bekle' || window.__manual) { if (state !== 'play') A.step(raw, state); return; } const dt = clamp(raw, .001, .06); frame(dt); draw();
+  requestAnimationFrame(loop); if (yarim && now - last < 29) return; const raw = (now - last) / 1000; last = now; if (state === 'pause' || state === 'shop' || state === 'bekle' || window.__manual) { if (state !== 'play') A.step(raw, state); return; } const dt = clamp(raw, .001, .06); frame(dt); draw();
   // akıcılık düşerse çözünürlüğü azalt
-  if (raw < .2) { slow = lerp(slow || .016, raw, .03); sureK += raw; if (++frames > 90) fpsA[level] = 1 / slow; if (frames > 24 && sureK > 2) { if (slow > .027 && !manualQ && level > 0) { level--; applyQ(); sureK = 0; } else if (slow > .027 && qual > (manualQ ? .75 : .55) && !(manualQ && level === 2)) { qual -= .15; frames = 0; sureK = 0; resize(); } else if (slow < .0175 && qual < 1 && !touch && frames > 900) { qual = Math.min(1, qual + .15); frames = 0; sureK = 0; resize(); } } }
+  if (raw < .2) { slow = lerp(slow || .016, raw, .03); sureK += raw; if (++frames > 90) fpsA[level] = 1 / slow; const agir = yarim ? .038 : .027; if (frames > 24 && sureK > 2) { if (zayif && !yarim && slow > .0195) { yarim = true; slow = 1 / 30; frames = 0; sureK = 0; } else if (slow > agir && !manualQ && level > 0) { level--; applyQ(); sureK = 0; } else if (slow > agir && qual > (manualQ ? .75 : .55) && !(manualQ && level === 2)) { qual -= .15; frames = 0; sureK = 0; resize(); } else if (slow < .0175 && qual < 1 && !touch && frames > 900) { qual = Math.min(1, qual + .15); frames = 0; sureK = 0; resize(); } } }
 }
-window.__game = { G, S, M, W, Sim, H, Y, Gar, Bas, kurslar, get cam() { return cam; }, set hour(v) { fixH = v; }, get hour() { return hour; }, set yaw(v) { yaw = v; idle = 0; }, set pitch(v) { pitch = v; }, get state() { return state; }, get golge() { return golge; }, get zayif() { return zayif; }, frame, draw, set level(v) { level = v; applyQ(); }, info: () => renderer.info.render, I, K, act };
+window.__game = { G, S, M, W, Sim, H, Y, Gar, Bas, kurslar, get cam() { return cam; }, set hour(v) { fixH = v; }, get hour() { return hour; }, set yaw(v) { yaw = v; idle = 0; }, set pitch(v) { pitch = v; }, get state() { return state; }, get golge() { return golge; }, get zayif() { return zayif; }, get yarim() { return yarim; }, frame, draw, set level(v) { level = v; applyQ(); }, info: () => renderer.info.render, I, K, act };
 boot();

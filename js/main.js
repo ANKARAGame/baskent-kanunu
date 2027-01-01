@@ -13,7 +13,8 @@ import * as H from './hud.js';
 import * as Y from './yol.js';
 import { GUNS, ORDER, give, eskiKayit } from './guns.js';
 import * as Cem from './cember.js';
-import { makePost } from './post.js';
+import { makePost, DEN } from './post.js';
+T.ShaderChunk.opaque_fragment = T.ShaderChunk.opaque_fragment.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );\n#if defined( STANDARD ) && defined( OPAQUE )\ngl_FragColor.a = smoothstep( .1, .3, roughnessFactor );\n#endif');
 import { golgeOnbellek, hafifGolge } from './golge.js';
 import { hafifIsik, keskinKur } from './hafif.js';
 import { KAR, makeYagis } from './kis.js';
@@ -127,7 +128,7 @@ function duzCiz() {
   if (zayif && renderer.getPixelRatio() < devicePixelRatio - .02 && !duz.scissorTest) { keskin ||= keskinKur(renderer); return keskin(duz.texture, level ? .12 : .17); }
   const f = renderer.properties.get(duz).__webglFramebuffer; renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, f); gl.disable(gl.SCISSOR_TEST); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
 }
-let isindi = false, ort = null; function draw() { if (isindi) yeniler(); const F = G.player.car || G.player; const c = cam.position; yagis(cam, G.time, level, renderer.domElement.height, !!KAR.x && !W.altta(c.x, c.z, c.y)); if (level === 2) grass ||= makeGrass(renderer, scene); probe(tmpV.set(F.x, F.y + 1.1, F.z), level === 2); grass?.(F, cam, W.world.wind.value, level === 2 && !KAR.x && !uzakta); if (!uzakta) ort?.(cam); if (level < 2) { duzCiz(); } else post.render(scene, cam, { ao: level === 2, shafts: !KAR.x, exp: renderer.toneMappingExposure, sun: sky.dir, night: sky.night, time: G.time }); }
+let isindi = false, ort = null; function draw() { if (isindi) yeniler(); const F = G.player.car || G.player; const c = cam.position; yagis(cam, G.time, level, renderer.domElement.height, !!KAR.x && !W.altta(c.x, c.z, c.y)); if (level === 2) grass ||= makeGrass(renderer, scene); probe(tmpV.set(F.x, F.y + 1.1, F.z), level === 2 && !DEN.probeYok); grass?.(F, cam, W.world.wind.value, level === 2 && !KAR.x && !uzakta && !DEN.cimYok); if (!uzakta) ort?.(cam); if (level < 2 && !DEN.ince) { duzCiz(); } else post.render(scene, cam, { ao: level === 2 || DEN.ao, shafts: !KAR.x, exp: renderer.toneMappingExposure, sun: sky.dir, night: sky.night, time: G.time }); }
 // zayıf kartta Orta ekranın kendi noktasıyla, Düşük onun yüzde 72'siyle çizilir; aradaki yumuşama keskinleştirmeyle kapanır
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, (zayif && level === 1 ? 1 : QL[level].px[0]) * (touch && !level ? 1.6 : 1)) * (zayif && !level ? .72 : QL[level].px[1]) * qual); renderer.setSize(w, h, false); post.size(renderer.domElement.width, renderer.domElement.height); cam.aspect = w / h; cam.updateProjectionMatrix(); if (G.points) G.points.material.uniforms.k.value = renderer.domElement.height * .9; if (state === 'pause') { fitMap(); H.drawBig(); } }
 
@@ -230,5 +231,5 @@ function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (state === 'pause' || state === 'shop' || state === 'bekle' || window.__manual) { if (state !== 'play') A.step(raw, state); return; } const dt = clamp(raw, .001, .06); frame(dt); draw();
   if (state !== 'isin') denetle(raw); else sureK = 0;
 }
-window.__game = { ORT, isinla, YERLER, get isin() { return isin; }, get uzakta() { return uzakta; }, G, S, M, W, Sim, H, Y, Gar, Bas, kurslar, get cam() { return cam; }, set hour(v) { fixH = v; }, get hour() { return hour; }, set yaw(v) { yaw = v; idle = 0; }, set pitch(v) { pitch = v; }, get state() { return state; }, get golge() { return golge; }, get zayif() { return zayif; }, get qual() { return qual; }, frame, draw, set level(v) { level = v; applyQ(); }, info: () => renderer.info.render, I, K, act };
+window.__game = { DEN, get renderer() { return renderer; }, get sky() { return sky; }, get scene() { return scene; }, set qual(v) { qual = v; resize(); }, ORT, isinla, YERLER, get isin() { return isin; }, get uzakta() { return uzakta; }, G, S, M, W, Sim, H, Y, Gar, Bas, kurslar, get cam() { return cam; }, set hour(v) { fixH = v; }, get hour() { return hour; }, set yaw(v) { yaw = v; idle = 0; }, set pitch(v) { pitch = v; }, get state() { return state; }, get golge() { return golge; }, get zayif() { return zayif; }, get qual() { return qual; }, frame, draw, set level(v) { level = v; applyQ(); }, info: () => renderer.info.render, I, K, act };
 boot();

@@ -1,4 +1,5 @@
 // Ankara: gerçek sokaklar ve bina yerleri, cepheler, gökyüzü ve çarpışma verisi. Şehir 640 m'lik parçalar halinde oyuncunun çevresinde kurulur, uzaklaşınca silinir.
+import { birim, birimSil } from './ortme.js';
 import { SunLight } from '../vendor/SunLight.js';
 import { T, Geo, rng, pick, clamp, lerp, smooth, hyp, PI, mat4, tex, col, canvas, IMG, photo, tile, normalFrom, detail } from './util.js';
 import { KAR, kar } from './kis.js';
@@ -218,8 +219,8 @@ export async function build(scene) {
       for (const { v, i, ox, oz } of A) { const l = v.length / 2; for (let j = 0; j < l; j++) { const k = b + j, x = v[j * 2] / 50 + ox, z = v[j * 2 + 1] / 50 + oz, q = slope(x, z), a = (fl ? .9 + .1 * Math.sin(x * .13) * Math.sin(z * .11) : 1) * 255; p[k * 3] = x; p[k * 3 + 1] = land(x, z) + dy; p[k * 3 + 2] = z; no[k * 4] = q[0] * 127; no[k * 4 + 1] = q[1] * 127; no[k * 4 + 2] = q[2] * 127; u[k * 2] = x / s1; u[k * 2 + 1] = -z / s1; c[k * 4] = t.r * a; c[k * 4 + 1] = t.g * a; c[k * 4 + 2] = t.b * a; c[k * 4 + 3] = 255; if (j % 2500 === 2499) yield; } for (let j = 0; j < i.length; j++) ix[q0 + j] = i[j] + b; b += l; q0 += i.length; yield; }
       const g = new T.BufferGeometry(); for (const [a, b, w] of [['position', p, 3], ['uv', u, 2]]) g.setAttribute(a, new T.BufferAttribute(b, w)); for (const [a, b] of [['normal', no], ['color', c]]) g.setAttribute(a, new T.InterleavedBufferAttribute(new T.InterleavedBuffer(b, 4), 3, 0, true)); g.setIndex(new T.BufferAttribute(ix, 1)); const me = new T.Mesh(g, M[kind]); me.receiveShadow = true; me.userData.kind = kind; add(me); yield; } }
 
-  /* karolar: yakındaki 128 m'lik kareciklerin bütün ayrıntısı oynarken kurulur, uzaklaşınca silinir */
-  const TS = SECN / 5, tileOf = (x, z) => { const s = CS, i = clamp(Math.floor((x - s.x) / TS), 0, 4), j = clamp(Math.floor((z - s.z) / TS), 0, 4), k = i * 5 + j; return s.tiles[k] ||= { s, x: s.x + (i + .5) * TS, z: s.z + (j + .5) * TS, cu: [], e: [], b: [], far: new Far(), det: null }; };
+  /* karolar: yakındaki 80 m’lik kareciklerin bütün ayrıntısı oynarken kurulur, uzaklaşınca silinir */
+  const KN = globalThis.KNN || 8, TS = SECN / KN, tileOf = (x, z) => { const s = CS, i = clamp(Math.floor((x - s.x) / TS), 0, KN - 1), j = clamp(Math.floor((z - s.z) / TS), 0, KN - 1), k = i * KN + j; return s.tiles[k] ||= { s, x: s.x + (i + .5) * TS, z: s.z + (j + .5) * TS, cu: [], e: [], b: [], far: new Far(), det: null }; };
   const curb = (L, k) => { const a = [L[k], L[k + 1]], b = [L[k + 2], L[k + 3]], l = hyp(b[0] - a[0], b[1] - a[1]);
     let nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; const fl = cls(mx + nx * .6, mz + nz * .6) !== 0; let A = a, B = b; if (fl) { nx = -nx; nz = -nz; A = b; B = a; } // n yola bakar
     const S = seams(A, B); for (let q = 0; q + 1 < S.length; q++) { const [p, r] = [S[q], S[q + 1]], g = G('flat', mx, mz); if (YK.icinde(mx, mz)) { YK.bordur(G, p, r, nx, nz); continue; } const P = (t, o, y) => [t[0] + nx * o, land(t[0], t[1]) + y, t[1] + nz * o], w = .2; g.quad(P(p, .015, -.03), P(r, .015, -.03), P(r, .015, .165), P(p, .015, .165), '#b9b4a8'); g.quad(P(p, .015, .165), P(r, .015, .165), P(r, -w, .165), P(p, -w, .165), '#cfcabd'); } };
@@ -377,18 +378,19 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
     s.tl = s.tiles.filter(Boolean); for (const t of s.tl) { t.farM = t.far.l.length ? add(t.far.mesh(M.uzak)) : null; if (t.farM && YK.acik && t.b.some(b => b.yk)) add(t.golge = YK.golge(t.farM)); t.far = null; yield; }
     // sahneye azar azar ekle: ekran kartına yükleme tek karede yığılmasın
     let v = 0; for (const o of s.me) { if (o.matrixAutoUpdate === false) o.updateMatrix(); scene.add(o); if ((v += o.isGroup ? 500 : o.geometry.attributes.position.count * (o.userData.kind ? 1 : .2)) > 9000) { v = 0; yield 1; } }
-    s.d = null; s.st = 3; uzak.hazir(s.i, s.j, true); if (ic(s, 525, 640)) world.birds ||= pigeons(scene, world);
+    s.bir = []; for (const o of s.me) if (o.isMesh && !ZEMIN.has(o.userData.kind) && o !== 0 && o.castShadow | o.receiveShadow && (o.geometry.index?.count || o.geometry.attributes.position.count) / 3 * (o.count ?? 1) > 600) { s.bir.push(birim([o])); yield; } s.d = null; s.st = 3; uzak.hazir(s.i, s.j, true); if (ic(s, 525, 640)) world.birds ||= pigeons(scene, world);
   }
   const edge = (x, z) => { for (const g of RG) { const t = (x - g.a[0]) * g.dx + (z - g.a[1]) * g.dz; if (t > -.5 && t < g.L + .5 && Math.abs((x - g.a[0]) * g.nx + (z - g.a[1]) * g.nz) < .3) return true; } return false; }, boundC = m => { m.geometry.computeBoundingSphere(); const c = m.geometry.boundingSphere.center; return [c.x, c.z]; };
   const sil = m => { scene.remove(m); if (m.isInstancedMesh) m.dispose(); else m.geometry.dispose(); if (m.userData.own) { m.material.map?.dispose(); m.material.dispose(); } };
-  function yik(s) { for (const t of s.tl || []) if (t.det) drop(t); for (const o of s.me) if (o.isGroup) { scene.remove(o); o.traverse(q => q.isMesh && (q.geometry.dispose(), q.material.dispose())); } else sil(o); for (const k of s.keys) { const a = grid.get(k); if (a) { const b = a.filter(o => o.s !== s); b.length ? grid.set(k, b) : grid.delete(k); } } world.parking = world.parking.filter(p => p.s !== s); world.seats = world.seats.filter(p => p.s !== s); secUnras(s.i, s.j); uzak.hazir(s.i, s.j, false); s.st = 0; s.d = s.tl = s.tiles = s.me = s.keys = s.lod = s.ince = s.anim = null; }
+  const ZEMIN = new Set(['road', 'walk', 'ped', 'grass', 'saha', 'ykz', 'ykyol', 'golge']);
+  function yik(s) { for (const u of s.bir || []) birimSil(u); s.bir = null; for (const t of s.tl || []) if (t.det) drop(t); for (const o of s.me) if (o.isGroup) { scene.remove(o); o.traverse(q => q.isMesh && (q.geometry.dispose(), q.material.dispose())); } else sil(o); for (const k of s.keys) { const a = grid.get(k); if (a) { const b = a.filter(o => o.s !== s); b.length ? grid.set(k, b) : grid.delete(k); } } world.parking = world.parking.filter(p => p.s !== s); world.seats = world.seats.filter(p => p.s !== s); secUnras(s.i, s.j); uzak.hazir(s.i, s.j, false); s.st = 0; s.d = s.tl = s.tiles = s.me = s.keys = s.lod = s.ince = s.anim = null; }
   function* make(t) { let k = 0;
     for (; k < t.cu.length; k += 2) { curb(t.cu[k], t.cu[k + 1]); if (k % 60 === 58) yield; }
     for (const [e, a, b] of t.e) { w0 = a; w1 = b; marks(e); w0 = 0; w1 = 1e9; yield; }
     for (const b of t.b) { seed(b); if (b.z) old.ev(b, look(b, {}, RB, 0)); else building(b, { reg: 1 }); yield; }
     const ms = []; yield* paket(C.ch, (me, m) => { me.layers.enable(1); me.matrixAutoUpdate = false; ms.push(me); if (m === 'ince') t.ince = me; else if (m === 'ykince' || m === 'ykray') (t.ince2 ||= []).push(me); });
-    for (const me of ms) scene.add(me); t.det = ms; if (t.farM) t.farM.visible = false; if (t.golge) t.golge.visible = true; }
-  const drop = t => { for (const m of t.det) { scene.remove(m); m.geometry.dispose(); } t.det = t.ince = t.ince2 = null; if (t.farM) t.farM.visible = true; if (t.golge) t.golge.visible = false; };
+    for (const me of ms) scene.add(me); if (ms.length) t.bir = birim(ms, t.farM); t.det = ms; if (t.farM) t.farM.visible = false; if (t.golge) t.golge.visible = true; }
+  const drop = t => { if (t.bir) { birimSil(t.bir); t.bir = null; } for (const m of t.det) { scene.remove(m); m.geometry.dispose(); } t.det = t.ince = t.ince2 = null; if (t.farM) t.farM.visible = true; if (t.golge) t.golge.visible = false; };
 
   /* ---------- akış: önce yakındaki parçalar, sonra yakındaki kareciklerin ayrıntısı ---------- */
   const isSec = s => { Object.assign(s, { me: [], keys: new Set(), lod: [], ince: [], anim: [], tiles: [], tl: null, st: 2 }); return { s, C: { ch: new Map() }, rn: R, g: kur(s) }; }, isKaro = t => ({ s: t.s, t, C: { ch: new Map(), tile: true }, rn: R, g: make(t) });

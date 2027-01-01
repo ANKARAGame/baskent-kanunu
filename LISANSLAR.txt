@@ -1,7 +1,7 @@
 Başkent Kanunu
 Kaynaklar ve lisanslar
 
-Bu oyunda kullanılan açık kaynaklar ve şartları burada. Listede olmayan araçlar, silahlar, sesler, bulutlar, cepheler ve reklamlar bu oyun için üretildi.
+Bu oyunda kullanılan açık kaynaklar ve şartları burada. Listede olmayan araçlar, silahlar, sesler, bulutlar, cepheler ve reklamlar bu oyun için üretildi. Bilinen yapılar, Wikimedia Commons’taki açık fotoğraflara bakılarak kodla modellendi; fotoğrafların kendisi oyunda yok.
 
 Oyunun kodu
 

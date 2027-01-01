@@ -9,6 +9,7 @@ import { makeUlus } from './ulus.js';
 import { makeDetay, pigeons } from './detay.js';
 import { makeUzak } from './uzak.js';
 import { makeSimge } from './simge.js';
+import { makeYapi } from './yapi.js';
 import { YK, ykYukle, ykMalzeme, ykAgac } from './ornek.js';
 import { MAP, SECN, secI, secJ, secVar, secLoad, secRas, secUnras, secMesh, secCurb, land, slope, cls, ground, N as ND, E, PE, at, proj, nearEdge, seams, strip, lanes, inPoly, streetAt, onDeck, deckY, inMap, altAt, under, dipte, gecitYol, yolY } from './harita.js';
 export { ground, land, under as altta };
@@ -201,7 +202,7 @@ export async function build(scene) {
   await nefes();
 
   let C = null;                                                 // kurulan parçanın ya da karonun torbası
-  const G = (m, x, z) => { let k = m; if (!C.tile) { const cs = m === 'ince' ? 128 : 214; k += '|' + clamp(Math.floor((x - CS.x) / cs), 0, 4) + '|' + clamp(Math.floor((z - CS.z) / cs), 0, 4); } let g = C.ch.get(k); if (!g) C.ch.set(k, g = new Geo()); return g; };
+  const G = (m, x, z) => { let k = m; if (!C.tile) { const cs = m === 'ince' || m === 'ykince' || m === 'ykray' ? 128 : 214; k += '|' + clamp(Math.floor((x - CS.x) / cs), 0, 4) + '|' + clamp(Math.floor((z - CS.z) / cs), 0, 4); } let g = C.ch.get(k); if (!g) C.ch.set(k, g = new Geo()); return g; };
   const add = (o, own) => { o.layers.enable(1); if (own) o.userData.own = true; if (o.isMesh && !o.position.lengthSq() && !o.rotation.y) o.matrixAutoUpdate = false; CS.me.push(o); return o; };
 
   function sign(txt, x, y, z, w, h, bg, fg, ry = 0) {
@@ -270,7 +271,7 @@ export async function build(scene) {
   /* Atakule: ince beton gövde, tepede camlı döner kat ve kubbe; uzaktan da görünsün diye hep sahnede */
   const ATA = [700, 4418]; { const g = new Geo(), [x, z] = ATA, y = land(x, z), c = (r0, r1, h, yy, cl, n = 24) => g.add(new T.CylinderGeometry(r1, r0, h, n), mat4(x, y + yy + h / 2, z), cl); c(6.2, 4.6, 92, 0, '#d9d5cb'); for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2; g.add(new T.BoxGeometry(1.1, 90, 1.6), mat4(x + Math.sin(a) * 5.4, y + 45, z + Math.cos(a) * 5.4, 0, a, 0), '#c4bfb3'); } c(4.6, 12.5, 7, 90, '#cfcabd'); c(12.5, 13, 1, 97, '#e6e3da'); c(12.2, 12.2, 3.2, 98, '#30444e', 32); c(13.4, 13.4, .8, 101.2, '#e6e3da', 32); c(11, 11, 3, 102, '#30444e', 32); c(12, 12, .7, 105, '#e6e3da', 32); g.add(new T.SphereGeometry(9.6, 28, 10, 0, PI * 2, 0, PI / 2), mat4(x, y + 105.7, z, 0, 0, 0, 1, .72, 1), '#7f98a3'); c(.5, .25, 13, 112, '#c9ccc9', 8); const m = new T.Mesh(g.build(), M.flat); m.castShadow = true; m.matrixAutoUpdate = false; m.userData.kind = 'simge'; scene.add(m); }
   const plan = (b, F) => { seed(b); const A = area(b.p), K = look(b, {}, RB, A), { y0, lo } = hull(b.p); farBuilding(F, b, K, RB, grow, y0, lo); return y0 + (b.z ? evTop(b) + 1 : 4 + (b.f - 1) * FL + .8); };
-  function bina(b) { const c = orta(b.p), kz = hyp(c[0] - KOC[0], c[1] - KOC[1]) < 160; if (b.k === 'anit') return; if (b.k === 'kabir') return sutunlu(b, 17, 4.6, 1); if (hyp(c[0] + 890, c[1] - 80) < 165) return sutunlu(b, 8.5, 3.6, 0); if (kz && b.f <= 2 && area(b.p) > 15000) return kocatepe(b); if (YK.bina(b)) b.yk = true; const s = spotOf(b), emek = hyp(c[0] - EMEK[0], c[1] - EMEK[1]) < 40 && area(b.p) > 1200; seed(b);
+  let yapi; function bina(b) { if (yapi(b, avmTabela)) return; const c = orta(b.p), kz = hyp(c[0] - KOC[0], c[1] - KOC[1]) < 160; if (b.k === 'anit') return; if (b.k === 'kabir') return sutunlu(b, 17, 4.6, 1); if (hyp(c[0] + 890, c[1] - 80) < 165) return sutunlu(b, 8.5, 3.6, 0); if (kz && b.f <= 2 && area(b.p) > 15000) return kocatepe(b); if (YK.bina(b)) b.yk = true; const s = spotOf(b), emek = hyp(c[0] - EMEK[0], c[1] - EMEK[1]) < 40 && area(b.p) > 1200; seed(b);
     if (old.K[b.k]) { old.K[b.k](b); return; }
     if (!s && b.k !== 'avm' && !emek) { const t = tileOf(b.p[0], b.p[1]); t.b.push(b); poly(b.p, plan(b, t.far)); return; }
     if (b.k === 'avm') { const r = building(b, { style: 'cam', tint: '#cfd8dc', flat: 1 }); return avmTabela(b, r.top); } if (emek) { building(b, { f: 4, style: 'serit', tint: '#dcdad2', flat: 1 }); const q = b.q || (() => { const p = b.p; let a = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 2) { a[0] = Math.min(a[0], p[i]); a[2] = Math.max(a[2], p[i]); a[1] = Math.min(a[1], p[i + 1]); a[3] = Math.max(a[3], p[i + 1]); } return [a[0], a[3], a[2], a[3], a[2], a[1], a[0], a[1]]; })(), c = [(q[0] + q[4]) / 2, (q[1] + q[5]) / 2], P = []; const la = hyp(q[2] - q[0], q[3] - q[1]), lb = hyp(q[4] - q[2], q[5] - q[3]), ka = la > lb ? .8 : .52, kb = la > lb ? .52 : .8, ux = (q[2] - q[0]) / 2, uz = (q[3] - q[1]) / 2, wx = (q[4] - q[2]) / 2, wz = (q[5] - q[3]) / 2; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.push(c[0] + ux * i * ka + wx * j * kb, c[1] + uz * i * ka + wz * j * kb); { const s1 = hyp(P[2] - P[0], P[3] - P[1]), s2 = hyp(P[4] - P[2], P[5] - P[3]), ks = s1 > s2 ? [2, 1, 2, 1] : [1, 2, 1, 2], r = building({ p: P, f: 24, e: ks }, { style: 'cam', tint: '#c2d3cd', flat: 1 }), fg = G('flat', P[0], P[1]); ring('flat', grow(P, .35), r.top - .4, r.top + 1.5, '#d5d3cb'); ring('flat', grow(P, .25), r.top - 40 * 0 - 3.7, r.top - 3.3, '#d5d3cb'); for (let k = 0; k < 4; k++) fg.cbox(lerp(P[0], P[4], .3 + k * .13), r.top + 1.6, lerp(P[1], P[5], .3 + k * .13), 3, 3, 3, '#a9adad'); fg.cbox((P[0] + P[4]) / 2, r.top + 8, (P[1] + P[5]) / 2, .25, 13, .25, '#c4453a'); } return; }
@@ -289,7 +290,7 @@ export async function build(scene) {
   function bayraklar() {
     for (const [x, z, k] of [[525, 640, 1.5], [478, 700, 1]]) { let q = [x, z]; for (let r = 0; r < 20; r++) { if (cls(q[0], q[1]) && !hit(q[0], q[1], 1)) break; q = [x + Math.cos(r * 2.4) * r, z + Math.sin(r * 2.4) * r]; } flag(q[0], q[1], k); }
   }
-  const ulus = makeUlus({ G, M, add, post, poly, world, hit, K: old.K, cyl: old.cyl, flag, cap, scene });
+  const ulus = makeUlus({ yapi: () => yapi, G, M, add, post, poly, world, hit, K: old.K, cyl: old.cyl, flag, cap, scene });
 
   /* sokak adları: bütün levhalar tek harf dokusundan yazılır */
   const HRF = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZQWXabcçdefgğhıijklmnoöprsştuüvyzqwxÂâÎîÛû0123456789.-/()\'&', HG = {}; { const CW = 32, RH = 36; M.ad = new T.MeshStandardMaterial({ roughness: .5, map: tex(512, 256, g => { g.fillStyle = '#14428c'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#fff'; g.fillRect(480, 216, 32, 40); g.font = '700 25px Archivo, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; [...HRF].forEach((c, i) => { const x = i % 16 * CW, y = (i >> 4) * RH, w = g.measureText(c).width; g.fillText(c, x + 16, y + RH / 2 + 1); HG[c] = [(x + 16 - w / 2 - 1) / 512, 1 - (y + RH) / 256, (x + 16 + w / 2 + 1) / 512, 1 - y / 256, w / 25]; }); }, { repeat: false }) }); }
@@ -351,6 +352,7 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
     if (!poles.length) return; instC(GEO.isik, M.flat, poles, q => mat4(q[0], q[3] - .1, q[1], 0, q[2], 0), 3, 214); const g = bg.build(); g.setAttribute('aI', new T.Float32BufferAttribute(ids, 1)); s.lod.push([add(new T.Mesh(g, M.ampul)), 3, 0, 0, 1]); }
 
   const simge = makeSimge({ G, M, add, post, poly, world, grow, cap, ring, area, old, instC, sec: () => CS });
+  yapi = makeYapi({ G, M, poly, post, cap, ring, grow, band, flag, old, area });
 
   /* ---------- parçalar ---------- */
   const NI = 40, SEC = new Map(), S0 = [], sk = (i, j) => j * NI + i, ic = (s, x, z) => x >= s.x && x < s.x + SECN && z >= s.z && z < s.z + SECN; for (const [i, j] of MAP.sek) { const s = { i, j, x: MAP.SX + i * SECN, z: MAP.SZ + j * SECN, st: 0, et: [], ep: [], nd: [], pe: [] }; SEC.set(sk(i, j), s); S0.push(s); }
@@ -370,7 +372,7 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
     Rn = rng(77 + s.i * 7919 + s.j); yield* ulus(s); kenar(s); yield; yield* simge(s); yield;
     for (const [x, z, h] of d.stops || []) durak(x, z, h); if (ic(s, 525, 640)) bayraklar(); if (ic(s, ...ATA)) { const p = []; for (let k = 0; k < 8; k++) p.push(ATA[0] + Math.cos(k / 8 * PI * 2) * 6, ATA[1] + Math.sin(k / 8 * PI * 2) * 6); poly(p, land(...ATA) + 110); } yield; yield* adlar(s);
     for (const [x, z, h] of d.park || []) if (!nearSpot(x, z, 17)) world.parking.push({ x, z, h, s }); const PR = yield* det(s); if (s.yk) yield* YK.esya(s, G, s.yk, hit, [...bs, ...lm, ...bn]); yield;
-    yield* paket(C.ch, (me, m) => { add(me); if (m === 'ince') s.ince.push([me, ...boundC(me), 1.3]); });
+    yield* paket(C.ch, (me, m) => { add(me); if (m === 'ince') s.ince.push([me, ...boundC(me), 1.3]); else if (m === 'ykince' || m === 'ykray') s.ince.push([me, ...boundC(me), 1]); });
     const yq = q => mat4(q[0], ground(q[0], q[1]) - .08, q[1], 0, q[0] * 3 % 6.28, 0, q[2]); tr.forEach(q => post(q[0], q[1], .28, 4)); yield; for (const [g, m, f] of [[GEO.govde, bark, 1], [GEO.yaprak, mClump, 1], [GEO.uzak, mClump, -1], [GEO.uzakG, bark, -1]]) { instC(g, m, tr, yq, f, 107); yield; }
     if (s.yk?.length) { const Y = GEO.yk, k = q => mat4(q[0], ground(q[0], q[1]) - .08, q[1], 0, q[0] * 3 % 6.28, 0, (.55 + q[2] / 10 * .45), q[2] / 10, (.55 + q[2] / 10 * .45)); for (const [g, m, f] of [[Y.govde, bark, 1], [Y.yaprak, mYk, 1], [Y.uzak, mYk, -1], [Y.uzakG, bark, -1]]) instC(g, m, s.yk, k, f, 107); yield; }
     instC(GEO.bank, M.flat, bs, q => mat4(q[0], ground(q[0], q[1]), q[1], 0, q[2], 0), 2); bs.forEach(b => { post(b[0], b[1], .55, .8); for (const o of [-.45, .45]) world.seats.push(Object.assign([b[0] + Math.cos(b[2]) * o, b[1] - Math.sin(b[2]) * o, b[2], .5], { s })); }); yield;

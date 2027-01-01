@@ -24,7 +24,7 @@ MakeHuman (http://www.makehumancommunity.org) ve topluluğunun gövde, kıyafet 
 
 Dokular
 
-Asfalt, sıva, beton, çim ve ağaç kabuğu Poly Haven (https://polyhaven.com/license) fotoğraflarından, CC0 1.0: forrest_ground_03, sandstone_cracks, rock_05, aerial_grass_rock, bark_brown_02. Kızılay merkezinin cephe, kaldırım ve yol dokuları da oradan: painted_plaster_wall, plastered_wall, marble_01, stone_tile_wall, red_brick_03, pebble_cemented_floor, concrete_pavement_02, granite_tile, pavement_06, asphalt_04, painted_metal_shutter, concrete_wall_008, grey_plaster_02. Sıhhiye, Ulus ve Kale için ayrıca: old_stone_wall, cobblestone_floor_08, weathered_brown_planks, clay_roof_tiles_02, rustic_stone_wall, worn_plaster_wall. Renkleri ve boyutları değiştirildi.
+Asfalt, sıva, beton, çim ve ağaç kabuğu Poly Haven (https://polyhaven.com/license) fotoğraflarından, CC0 1.0: forrest_ground_03, sandstone_cracks, rock_05, aerial_grass_rock, bark_brown_02. Yeni görünümlü semtlerin cephe, kaldırım ve yol dokuları da oradan: painted_plaster_wall, plastered_wall, marble_01, stone_tile_wall, red_brick_03, pebble_cemented_floor, concrete_pavement_02, granite_tile, pavement_06, asphalt_04, painted_metal_shutter, concrete_wall_008, grey_plaster_02. Sıhhiye, Ulus ve Kale için ayrıca: old_stone_wall, cobblestone_floor_08, weathered_brown_planks, clay_roof_tiles_02, rustic_stone_wall, worn_plaster_wall. Renkleri ve boyutları değiştirildi.
 
 Yazı tipi
 

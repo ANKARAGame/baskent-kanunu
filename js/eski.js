@@ -1,6 +1,8 @@
 // Eski Ankara: ahşap çatkılı evler, küçük camiler, hamamlar, hanlar ve bilinen yapılar
 import { T, hyp, PI, lerp, mat4, pick } from './util.js';
 import { MAP, land, inPoly } from './harita.js';
+import { kaleEv } from './kale.js';
+import { YK } from './ornek.js';
 
 const TILE = ['#a0644e', '#8f5644', '#ab7359', '#875244', '#a97a5f', '#8d6150', '#9c6a58'], WALL = ['#f3ead8', '#ead8b8', '#f6f1e6', '#e3cfa8', '#ecd2b4', '#d8ddd2', '#e8c6ae', '#f0e2c0', '#dfe0da'], WOOD = ['#5a3d28', '#4a3324', '#6b4a30', '#7a5a3c'];
 export const FE = 2.8;
@@ -17,7 +19,7 @@ export function tiled(p, q, y, over, rc, grow, put, kap) {
 }
 
 export function makeOld({ G, R, grow, cap, ring, band, dark, area, poly, flag }) {
-  const stone = '#b9aa90';
+  const stone = '#b9aa90', SUR = (x, z) => YK.icinde(x, z) ? 'kale' : 'sur';
   const cc = p => { let x = 0, z = 0, n = p.length / 2; for (let i = 0; i < n; i++) { x += p[i * 2] / n; z += p[i * 2 + 1] / n; } return [x, z]; };
   const roof = (p, q, y, over, rc) => { const g = G('roof', p[0], p[1]); ring('flat', grow(p, over), y - .16, y, '#6b5038'); { const e = grow(p, over), f = G('flat', p[0], p[1]), n = p.length / 2; for (let k = 0; k < n; k++) { const j = (k + 1) % n; f.quad([e[j * 2], y - .16, e[j * 2 + 1]], [e[k * 2], y - .16, e[k * 2 + 1]], [p[k * 2], y - .16, p[k * 2 + 1]], [p[j * 2], y - .16, p[j * 2 + 1]], '#8a6a4a'); } } return tiled(p, q, y, over, rc, grow, (...a) => g.quad(...a), (c, yy, cl) => cap('roof', c, yy, cl, 3)); };
   const edges = p => { const n = p.length / 2, r = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, x0 = p[i * 2], z0 = p[i * 2 + 1], L = hyp(p[j * 2] - x0, p[j * 2 + 1] - z0); if (L < .05) continue; const dx = (p[j * 2] - x0) / L, dz = (p[j * 2 + 1] - z0) / L; r.push({ i, L, dx, dz, nx: -dz, nz: dx, Q: (t, o, y) => [x0 + dx * t - dz * o, y, z0 + dz * t + dx * o] }); } return r; };
@@ -26,6 +28,7 @@ export function makeOld({ G, R, grow, cap, ring, band, dark, area, poly, flag })
 
   /* ---------- Ankara evi: taş zemin kat, çıkmalı ahşap çatkılı üst kat, geniş saçak ---------- */
   function ev(b, L) {
+    if (b.yk) return kaleEv(b, { G, R, edges, hull, grow, tiled, evTop, FE, cap });
     const p = b.p, { hs, y0, lo } = hull(p), fg = G('flat', p[0], p[1]), ig = G('ince', p[0], p[1]), g = G('ev', p[0], p[1]), old = b.z === 1, y1 = y0 + 3, top = y0 + evTop(b), out = old && b.f > 1 ? .42 : 0, q = out ? grow(p, out) : p, st = R() < .55 ? stone : dark(L.tint, .86), u = (R() * 8 | 0) / 8, v = (R() * 8 | 0) / 8; let door = false; const sb = R() < .4;
     ring('flat', p, lo - 1.2, y0 + .02, '#8f8470', i => b.e[i]);
     for (const e of edges(p)) { const f = b.e[e.i]; if (!f) continue; const n = Math.max(1, Math.round(e.L / 2.7)), Q = e.Q; if (f >= 10 || f === 1) { fg.quad(Q(0, 0, y0), Q(e.L, 0, y0), Q(e.L, 0, y1), Q(0, 0, y1), f >= 10 ? L.tint : st); continue; }
@@ -72,12 +75,12 @@ export function makeOld({ G, R, grow, cap, ring, band, dark, area, poly, flag })
     opera(b) { const p = b.p, { y0, lo } = hull(p), top = y0 + 13, s = size(b); walls(p, lo, y0, top, '#e7dfd0', { rows: 2, gap: 4.4, w: 1.4, h: 3.6, arch: false }); const e = door(p, y0, 5, 4.4); for (let t = 1.5; t < e.L; t += 3.4) box(G('flat', p[0], p[1]), e, t - .4, t + .4, y0, top - .8, 0, .7, '#f0eadd'); cap('flat', p, top, '#a89f90'); G('flat', s[2], s[3]).add(new T.BoxGeometry(18, 7, 22), mat4(s[2], top + 3.5, s[3], 0, s[4], 0), '#ddd3c2'); done(b, top + 7); },
     cso(b) { // konser salonu: iki beyaz kabuk ve aralarında cam fuaye
       const p = b.p, { y0, lo } = hull(p), s = size(b), y = y0 + 1; ring('flat', p, lo - 1, y, '#c9c5ba'); cap('walk', p, y, '#d6d2c8'); const g = G('flat', s[2], s[3]), L = s[0] > s[1], a = Math.max(s[0], s[1]), w = Math.min(s[0], s[1]), P = t => L ? at(s, t, 0) : at(s, 0, t), ry = L ? s[4] : s[4] + PI / 2; const q0 = P(-a * .27), q1 = P(a * .3), qm = P(0); g.add(new T.SphereGeometry(1, 40, 24), mat4(q0[0], y + 9, q0[1], 0, ry, 0, w * .34, 13, a * .22), '#f1f0ec'); g.add(new T.SphereGeometry(1, 32, 20), mat4(q1[0], y + 6, q1[1], 0, ry, 0, w * .22, 8.5, a * .13), '#f1f0ec'); g.add(new T.ConeGeometry(w * .42, 15, 4, 1), mat4(qm[0], y + 7.5, qm[1], 0, ry + PI / 4, 0), '#5f7f8c'); done(b, y + 12); },
-    akkale(b) { const p = b.p, { y0, lo } = hull(p), top = y0 + 15; ring('sur', p, lo - 2, top, '#ddd0b8'); wallUV(p, lo - 2, top); cap('flat', p, top - 1, '#b8a684'); crown(p, top, '#ddd0b8'); const s = size(b); flag(s[2], s[3], 2, top - 1); done(b, top + 1); },
+    akkale(b) { const p = b.p, { y0, lo } = hull(p), top = y0 + 15; ring(SUR(p[0], p[1]), p, lo - 2, top, '#ddd0b8'); wallUV(p, lo - 2, top); cap('flat', p, top - 1, '#b8a684'); crown(p, top, '#ddd0b8'); const s = size(b); flag(s[2], s[3], 2, top - 1); done(b, top + 1); },
     atli(q, h, k = 2.6, one = 1) { // atlı anıt
       const x = q[0], z = q[2], y = land(x, z), g = G('flat', x, z), B = '#4d4433', m = (geo, a, yy, b, rx = 0, rz = 0) => g.add(geo, new T.Matrix4().multiplyMatrices(mat4(x, y + 1.6 * k, z, 0, h, 0, k), mat4(a, yy, b, rx, 0, rz)), B); g.add(new T.BoxGeometry(1.5 * k, 1.6 * k, 2.6 * k), mat4(x, y + .8 * k, z, 0, h, 0), '#c9bda6'); g.add(new T.BoxGeometry(2.6 * k, .3 * k, 3.8 * k), mat4(x, y + .15 * k, z, 0, h, 0), '#b8ab93');
       m(new T.CapsuleGeometry(.3, .95, 4, 10), 0, 1.15, 0, PI / 2); for (const [a, b, r] of [[-.17, .5, 0], [.17, .55, -.5], [-.17, -.5, .1], [.17, -.5, -.1]]) m(new T.CylinderGeometry(.09, .06, 1, 6), a, .5, b, r); m(new T.CylinderGeometry(.13, .23, .75, 8), 0, 1.6, .7, .7); m(new T.BoxGeometry(.18, .22, .5), 0, 1.92, 1.02, .3); m(new T.CylinderGeometry(.03, .08, .7, 6), 0, 1, -.86, -.5); m(new T.CylinderGeometry(.24, .2, .75, 9), 0, 1.75, -.05); m(new T.SphereGeometry(.15, 10, 8), 0, 2.3, -.05); for (const s of [-1, 1]) { m(new T.CylinderGeometry(.06, .06, .6, 6), s * .27, 1.72, .1, -.6); m(new T.CylinderGeometry(.1, .07, .8, 6), s * .32, 1.05, .1); } const R2 = 1.6 * k; poly([x - R2, z - R2, x + R2, z - R2, x + R2, z + R2, x - R2, z + R2], y + 3.6 * k); },
   };
   // sur dokusu ve mazgallar
-  const wallUV = () => { }, crown = (p, y, c) => { const g = G('sur', p[0], p[1]); for (const e of edges(p)) { for (let t = .3; t + 1.1 < e.L; t += 2.1) { const Q = e.Q, a = t, d = t + 1.2, h = 1.2, u = [[0, 0], [.3, 0], [.3, .3], [0, .3]]; g.quad(Q(a, .05, y - .1), Q(d, .05, y - .1), Q(d, .05, y + h), Q(a, .05, y + h), c, u); g.quad(Q(d, -.6, y - .1), Q(a, -.6, y - .1), Q(a, -.6, y + h), Q(d, -.6, y + h), c, u); g.quad(Q(a, -.6, y - .1), Q(a, .05, y - .1), Q(a, .05, y + h), Q(a, -.6, y + h), c, u); g.quad(Q(d, .05, y - .1), Q(d, -.6, y - .1), Q(d, -.6, y + h), Q(d, .05, y + h), c, u); g.quad(Q(a, .05, y + h), Q(d, .05, y + h), Q(d, -.6, y + h), Q(a, -.6, y + h), c, u); } } };
+  const wallUV = () => { }, crown = (p, y, c) => { const g = G(SUR(p[0], p[1]), p[0], p[1]); for (const e of edges(p)) { for (let t = .3; t + 1.1 < e.L; t += 2.1) { const Q = e.Q, a = t, d = t + 1.2, h = 1.2, u = [[0, 0], [.3, 0], [.3, .3], [0, .3]]; g.quad(Q(a, .05, y - .1), Q(d, .05, y - .1), Q(d, .05, y + h), Q(a, .05, y + h), c, u); g.quad(Q(d, -.6, y - .1), Q(a, -.6, y - .1), Q(a, -.6, y + h), Q(d, -.6, y + h), c, u); g.quad(Q(a, -.6, y - .1), Q(a, .05, y - .1), Q(a, .05, y + h), Q(a, -.6, y + h), c, u); g.quad(Q(d, .05, y - .1), Q(d, -.6, y - .1), Q(d, -.6, y + h), Q(d, .05, y + h), c, u); g.quad(Q(a, .05, y + h), Q(d, .05, y + h), Q(d, -.6, y + h), Q(a, -.6, y + h), c, u); } } };
   return { ev, K, crown, edges, box, dome, cyl, roof, size };
 }

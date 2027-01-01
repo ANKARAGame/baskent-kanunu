@@ -16,7 +16,9 @@ export async function loadMap(url = './harita/') {
 /* ---------- parçalar ---------- */
 export const SECN = 640, RW = 1344; export const secI = x => Math.floor((x - MAP.SX) / SECN), secJ = z => Math.floor((z - MAP.SZ) / SECN);
 export const secVar = (i, j) => i >= 0 && j >= 0 && i < NI && j < NJ && MAP.var[j * NI + i] === 1;
-export async function secLoad(i, j) { let e; for (let k = 0; k < 4; k++) { try { const [d, B, n] = await ac(`${MAP.url}p/${i}_${j}.json${MAP.v ? '?v=' + MAP.v : ''}`); boyut += n; return { ...d, B, i, j, x: MAP.SX + i * SECN, z: MAP.SZ + j * SECN }; } catch (q) { e = q; await new Promise(r => setTimeout(r, 700 * (k + 1))); } } throw e; }
+// a/i_j.json: parçanın ağaçları [önceki ağaca göre x, z (dm), boy (yarım m)]. Yerleri ve boyları Meta ile World Resources Institute'un ağaç boyu haritasından (CC BY 4.0)
+const agacAl = async (i, j) => { const r = await fetch(`${MAP.url}a/${i}_${j}.json?v=1`); if (!r.ok) throw new Error('harita ' + r.status); const t = await r.text(), L = JSON.parse(t); boyut += t.length; let x = 0; for (let k = 0; k < L.length; k += 3) { x += L[k]; L[k] = MAP.SX + i * SECN + x / 10; L[k + 1] = MAP.SZ + j * SECN + L[k + 1] / 10; L[k + 2] /= 2; } return L; };
+export async function secLoad(i, j) { let e; for (let k = 0; k < 4; k++) { try { const [[d, B, n], agac] = await Promise.all([ac(`${MAP.url}p/${i}_${j}.json${MAP.v ? '?v=' + MAP.v : ''}`), agacAl(i, j)]); boyut += n; return { ...d, B, agac, i, j, x: MAP.SX + i * SECN, z: MAP.SZ + j * SECN }; } catch (q) { e = q; await new Promise(r => setTimeout(r, 700 * (k + 1))); } } throw e; }
 export function* secRas(d) { const [o, c] = d.ras, r = new Uint8Array(RW * RW); let k = 0; for (let i = 0; i < c; i++) { const v = u16(d.B, o, c, i), m = v & 16383; r.fill(v >> 14, k, k + m); k += m; if (i % 12000 === 11999) yield; } RAS[d.j * NI + d.i] = r; }
 export const secUnras = (i, j) => { RAS[j * NI + i] = null; };
 // zemin parçaları: { kind, ox, oz, v: 1/50 m, i }

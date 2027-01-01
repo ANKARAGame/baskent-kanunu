@@ -347,11 +347,11 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
   function* paket(ch, f) { for (const [k, g] of ch) { if (!g.i.length) continue; const m = k.split('|')[0], me = new T.Mesh(g.pack(!['flat', 'ince', 'sur'].includes(m)), M[m]); me.receiveShadow = true; me.castShadow = !OPAK.includes(m) && (m !== 'ince' || world.inceSh !== false); me.userData.kind = m; f(me, m, k); yield; } ch.clear(); }
   function* kur(s) {
     const d = s.d, tr = d.trees = (d.trees || []).filter(q => !nearSpot(q[0], q[1], 9) && deckY(q[0], q[1], 1e9, null, -1.6) < -90), bn = d.bins = (d.bins || []).filter(q => !nearSpot(q[0], q[1], 9)), lm = d.lamps ||= [], bs = d.bens ||= []; Rn = rng(1923 + s.i * 7919 + s.j * 104729);
-    secRas(d); yield; yield* zemin(s);
+    yield* secRas(d); yield; yield* zemin(s);
     for (const L of secCurb(d)) for (let k = 0; k + 3 < L.length; k += 2) { if (hyp(L[k + 2] - L[k], L[k + 3] - L[k + 1]) < .05 || edge(L[k], L[k + 1]) || edge(L[k + 2], L[k + 3])) continue; tileOf(L[k], L[k + 1]).cu.push(L, k); } yield;
     for (const p of s.ep) tileOf(p[3], p[4]).e.push(p);
     let n = 0; for (const b of d.b || []) { MAP.b = d.b; MAP.mina = d.mina || []; bina(b); if (++n % 6 === 0) yield; }
-    Rn = rng(77 + s.i * 7919 + s.j); yield* ulus(s); kenar(s); yield; simge(s); yield;
+    Rn = rng(77 + s.i * 7919 + s.j); yield* ulus(s); kenar(s); yield; yield* simge(s); yield;
     for (const [x, z, h] of d.stops || []) durak(x, z, h); if (ic(s, 525, 640)) bayraklar(); if (ic(s, ...ATA)) { const p = []; for (let k = 0; k < 8; k++) p.push(ATA[0] + Math.cos(k / 8 * PI * 2) * 6, ATA[1] + Math.sin(k / 8 * PI * 2) * 6); poly(p, land(...ATA) + 110); } yield; yield* adlar(s);
     for (const [x, z, h] of d.park || []) if (!nearSpot(x, z, 17)) world.parking.push({ x, z, h, s }); const PR = yield* det(s); yield;
     yield* paket(C.ch, (me, m) => { add(me); if (m === 'ince') s.ince.push([me, ...boundC(me), 1.3]); });
@@ -361,7 +361,7 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
     isiklar(s); yield; for (const [geo, list, k] of PR) instC(geo, M.flat, list, q => mat4(q[0], ground(q[0], q[1]) - .02, q[1], 0, q[2], 0), 2, k === 'kork' || k === 'baba' ? 128 : 160); yield;
     s.tl = s.tiles.filter(Boolean); for (const t of s.tl) { t.farM = t.far.l.length ? add(t.far.mesh(M.uzak)) : null; t.far = null; yield; }
     // sahneye azar azar ekle: ekran kartına yükleme tek karede yığılmasın
-    let v = 0; for (const o of s.me) { if (o.matrixAutoUpdate === false) o.updateMatrix(); scene.add(o); if ((v += o.isGroup ? 500 : o.geometry.attributes.position.count * (o.userData.kind ? 1 : .2)) > 14000) { v = 0; yield 1; } }
+    let v = 0; for (const o of s.me) { if (o.matrixAutoUpdate === false) o.updateMatrix(); scene.add(o); if ((v += o.isGroup ? 500 : o.geometry.attributes.position.count * (o.userData.kind ? 1 : .2)) > 9000) { v = 0; yield 1; } }
     s.d = null; s.st = 3; uzak.hazir(s.i, s.j, true); if (ic(s, 525, 640)) world.birds ||= pigeons(scene, world);
   }
   const edge = (x, z) => { for (const g of RG) { const t = (x - g.a[0]) * g.dx + (z - g.a[1]) * g.dz; if (t > -.5 && t < g.L + .5 && Math.abs((x - g.a[0]) * g.nx + (z - g.a[1]) * g.nz) < .3) return true; } return false; }, boundC = m => { m.geometry.computeBoundingSphere(); const c = m.geometry.boundingSphere.center; return [c.x, c.z]; };
@@ -385,7 +385,7 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
   const basla = q => q[1] ? isSec(q[1]) : isKaro(q[2]), bitir = q => { while (!adim(q).done); };
   let hz = 0; // hazırlık sürerken akış durur; yoksa kameranın eski yerine göre yeni parçalar silinir
   function stream(x, z, ms) { if (hz) return;
-    if (hyp(x - lx, z - lz) > 12) sec(x, z); const t0 = performance.now(), lim = ms * (near.length > 14 ? 2 : 1); if (!job && near.length && !near[0][1] && near[0][0] < 95) { const q = near.shift(); if (!q[2].det) bitir(basla(q)); return; }
+    if (hyp(x - lx, z - lz) > 12) sec(x, z); const t0 = performance.now(), lim = ms * (near.length > 14 ? 2 : 1); if (!job && near.length && !near[0][1] && near[0][0] < 40) { const q = near.shift(); if (!q[2].det) bitir(basla(q)); return; }
     while ((job || near.length) && performance.now() - t0 < lim) { if (!job) { const q = near.shift(); if (q[1] ? q[1].st !== 1 || !q[1].d : q[2].det || q[2].s.st !== 3) continue; job = basla(q); } const v = adim(job); if (v.done) { if (!job.t) lx = 1e9; job = null; } if (v.done || v.value) break; }
   }
   /* bir yerin çevresini oynanabilir hale getirir; p: ilerleme bildirimi */
@@ -398,11 +398,11 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
     world.wind.value = t; for (let p = 0; p < 2; p++) for (let a = 0; a < 2; a++) { const q = lightState(p, a); for (let k = 0; k < 3; k++) uC.value[p * 6 + a * 3 + k].copy(LC[k]).multiplyScalar(q === k ? 1 : .12); } world.flag.value = t; if (world.jetT) { world.jetT.value = t; if (world.jet) world.jet.visible = !KAR.x; } ulus.tren(t);
     if (world.cam) { const c = world.cam.position, R1 = world.lodD || 130, R2 = world.farD || 700, RI = world.inceD || 260; stream(c.x, c.z, 3.5); uzak.update(c.x, c.z, world.cam.far); for (const s of S0) { if (s.st !== 3) continue; for (const f of s.anim) f(t); const ds = uz(s, c.x, c.z); for (const [m, k, x, z, g] of s.lod) { const d = g ? ds : hyp(c.x - x, c.z - z); m.visible = k === 3 ? d < R2 : k > 0 ? d < R1 : d >= R1 && d < R2; } for (const [m, x, z, k] of s.ince) m.visible = hyp(c.x - x, c.z - z) < RI * k; for (const q of s.tl) if (q.ince) q.ince.visible = hyp(c.x - q.x, c.z - q.z) < RI; } }
     for (const p of falling) { p.t = Math.min(1, p.t + dt * 2.6); const q = p.p.q, a = p.t * p.t * 1.5; p.p.m.setMatrixAt(p.p.i, new T.Matrix4().makeTranslation(q[0], ground(q[0], q[1]) - .02, q[1]).multiply(new T.Matrix4().makeRotationAxis(p.ax, a)).multiply(mat4(0, 0, 0, 0, q[2], 0))); p.p.m.instanceMatrix.needsUpdate = true; }
-    falling = falling.filter(p => p.t < 1);
+    if (falling.length) { const n = falling.length; falling = falling.filter(p => p.t < 1); if (falling.length !== n) golgeS++; }
   };
 }
-let falling = [];
-export function knock(o, vx, vz) { o.dead = true; const l = hyp(vx, vz) || 1; falling.push({ p: o.prop, t: 0, ax: new T.Vector3(vz / l, 0, -vx / l) }); }
+let falling = []; export let golgeS = 0; // duran bir şeyin gölgesi değişince artar
+export function knock(o, vx, vz) { o.dead = true; const l = hyp(vx, vz) || 1; golgeS++; falling.push({ p: o.prop, t: 0, ax: new T.Vector3(vz / l, 0, -vx / l) }); }
 
 /* 0 kırmızı, 1 sarı, 2 yeşil; axis 0: kuzey-güney */
 let clock = 0; export const tickLights = dt => { clock += dt; };
@@ -411,17 +411,17 @@ export function lightState(par, axis) { const t = (clock + par * 11) % 22, g = a
 /* ---------- gökyüzü ve güneş ---------- */
 const KISU = { value: 0 };
 export function makeSky(scene, renderer) {
-  const DIR = new T.Vector3(-.4825, .5810, .42).normalize(), U = { top: { value: col('#1d62bd').clone() }, hor: { value: col('#bcdcee').clone() }, sun: { value: DIR }, sc: { value: col('#fff1d8').clone() }, t: { value: 0 }, env: { value: 0 }, bul: { value: null }, kis: KISU };
+  const DIR = new T.Vector3(-.4825, .5810, .42).normalize(), U = { top: { value: col('#1d62bd').clone() }, hor: { value: col('#bcdcee').clone() }, sun: { value: DIR }, sc: { value: col('#fff1d8').clone() }, t: { value: 0 }, env: { value: 0 }, sade: { value: 0 }, bul: { value: null }, kis: KISU };
   { const t = new T.Texture(IMG.bulut); t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.wrapS = T.RepeatWrapping; t.needsUpdate = true; U.bul.value = t; }
   const mat = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: U, vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-    fragmentShader: `varying vec3 d;uniform vec3 top,hor,sun,sc;uniform float t,env,kis;uniform sampler2D bul;
+    fragmentShader: `varying vec3 d;uniform vec3 top,hor,sun,sc;uniform float t,env,kis,sade;uniform sampler2D bul;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.1+7.;a*=.5;}return s;}
 void main(){vec3 v=normalize(d);float y=max(v.y,0.);float s=max(dot(v,sun),0.);
 float am=exp(-y*5.5);vec3 c=mix(top*.82,mix(top,hor,.42),exp(-y*2.1));c=mix(c,hor,am*am*.55+am*.4);c*=1.+.28*s*s; // hava kütlesi
 c+=sc*(pow(s,10.)*.16+pow(s,60.)*.3+pow(s,900.)*1.6);c+=sc*smoothstep(.99985,.99995,s)*(env>.5?0.:90.);
-if(v.y>.0){vec2 q=v.xz/(v.y+.18);vec2 cq=q*vec2(.55,1.5)+t*.002;cq+=.5*fb(q*1.7);float ci=smoothstep(.48,.95,fb(cq*1.5))*smoothstep(.12,.5,v.y);c=mix(c,vec3(1.05,1.08,1.12)+sc*pow(s,8.)*.5,ci*.38);
+if(v.y>.0){if(sade<.5){vec2 q=v.xz/(v.y+.18);vec2 cq=q*vec2(.55,1.5)+t*.002;cq+=.5*fb(q*1.7);float ci=smoothstep(.48,.95,fb(cq*1.5))*smoothstep(.12,.5,v.y);c=mix(c,vec3(1.05,1.08,1.12)+sc*pow(s,8.)*.5,ci*.38);}
 float el=asin(clamp(v.y,0.,1.));vec3 b=texture2D(bul,vec2(atan(v.z,v.x)/6.2831853+t*.00006,sqrt(el/1.5707963))).rgb;float a=smoothstep(.02,.95,b.r)*smoothstep(.0,.035,v.y);
 vec3 cl=sc*b.g*(3.1+pow(s,6.)*3.)+mix(top,hor,.55)*b.b*1.05;cl=mix(cl,c,exp(-y*17.)*.92);c=mix(c,cl,a);}
 if(kis>.5){vec2 q=v.xz/(y+.35);float f=fb(q*1.1+t*.004);c=mix(vec3(.60,.655,.73),mix(vec3(.43,.49,.58),vec3(.72,.76,.82),smoothstep(.25,.75,f)),smoothstep(.0,.35,y))+vec3(1.,.95,.86)*pow(s,14.)*.22;} // kapalı kış göğü
@@ -430,10 +430,12 @@ gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });
-  const sky = new T.Mesh(new T.SphereGeometry(900, 32, 20), mat); sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky);
+  const sky = new T.Mesh(new T.SphereGeometry(900, 32, 20), mat); sky.frustumCulled = false; sky.renderOrder = 9; // en son: binaların arkasında kalan gök hiç hesaplanmaz
+   scene.add(sky);
   const es = new T.Scene(), es2 = new T.Mesh(sky.geometry, mat); es.add(es2); const pm = new T.PMREMGenerator(renderer); let rt = null;
   const sun = new SunLight(0xfff0dc, 5.2), hemi = new T.HemisphereLight(0xe6e4e0, 0xa8957a, 1.75); sun.castShadow = true; sun.position.copy(DIR); const sh = sun.shadow; sh.camera.near = 1; sh.camera.far = 270; sh.bias = -.00012; sh.normalBias = .035; sh.radius = 1.6; scene.add(sun, hemi); scene.fog = new T.FogExp2(0xffffff, .00098); scene.fog.color.copy(U.hor.value).multiplyScalar(.93);
   const S = { night: 0, sun, sky, dir: DIR }; world.leafSun.value.copy(sun.color).multiplyScalar(.1);
+  S.sade = v => { U.sade.value = v ? 1 : 0; };
   S.kis = v => { KISU.value = v ? 1 : 0; sun.intensity = v ? 2 : 5.2; sun.color.set(v ? 0xfff3e6 : 0xfff0dc); hemi.intensity = v ? 1.9 : 1.75; hemi.color.set(v ? 0xdfe7f2 : 0xe6e4e0); hemi.groundColor.set(v ? 0xaab2be : 0xa8957a); if (v) scene.fog.color.setRGB(.585, .64, .715); else scene.fog.color.copy(U.hor.value).multiplyScalar(.93); world.leafSun.value.copy(sun.color).multiplyScalar(v ? .02 : .1); rt?.dispose(); rt = null; };
   S.update = (hour, t, focus) => { U.t.value = t; sky.position.copy(focus); if (!rt) { U.env.value = 1; rt = pm.fromScene(es, 0, .1, 1000); U.env.value = 0; scene.environment = rt.texture; scene.environmentIntensity = .95; } };
   return S;

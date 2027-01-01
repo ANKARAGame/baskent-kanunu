@@ -19,6 +19,7 @@ export const SPEC = {
   otobus: { name: 'Belediye Otobüsü', w: 1.25, L: 5.05, wb: 5.7, vmax: 25, acc: 4.6, grip: 6, mass: 5, wr: .48, wz: [3.15, -2.55] },
   motor: { name: 'Poyraz 400', w: .36, L: 1.05, wb: 2.4, vmax: 50, acc: 15, grip: 11, mass: .3, wr: .3, wz: [.74, -.68], iki: 1 },
   police: { name: 'Polis Aracı', w: .94, L: 2.3, wb: 2.75, vmax: 47, acc: 14, grip: 8.5, mass: 1.45, wr: .35, wz: [1.42, -1.38] },
+  ozel: { name: 'Özel Harekât Aracı', w: 1, L: 2.5, wb: 3.1, vmax: 45, acc: 12, grip: 8, mass: 2.8, wr: .36, wz: [1.65, -1.6], zirh: .45 },
 };
 export const PAINT = ['#a81f16', '#e9e8e4', '#15171a', '#1f4f6e', '#8d9498', '#c9891a', '#2b5a45', '#571722', '#a5937c', '#16305c'];
 const mats = {}, geos = {};
@@ -50,7 +51,18 @@ const SHAPE = {
   pickup: { st: [[-2.63, .62, .9, .6, 0], [-2.61, .5, 1.08, .9], [-2.52, .45, 1.13, .96], [-1.5, .4, 1.13, .985], [0, .38, 1.12, .985], [1.2, .38, 1.12, .985], [2.1, .42, 1.06, .97], [2.48, .46, .98, .92], [2.6, .55, .88, .8], [2.63, .64, .78, .56, 0]], cab: [[-1.12, 1.07, 1.12, .87, .8], [-1.02, 1.07, 1.5, .87, .75], [-.88, 1.07, 1.76, .875, .72], [-.3, 1.07, 1.8, .88, .72], [.4, 1.07, 1.77, .88, .72], [.85, 1.06, 1.5, .87, .78], [1.3, 1.05, 1.12, .85, .81]], win: [-.95, .95, .07, .13], pil: -.05, ws: .48, rw: -.9, hl: [.56, .9, .78, .94], tl: [.78, .94, .7, 1.02], gr: [.5, .68, .93], lo: [.6, .5, .6], door: [.92, -.05, -.98], hood: 1.25, trunk: -9, bed: [-2.45, -1.2], roof: 1.8 },
   van: { st: [[-2.572, .8, .82, .7, 0], [-2.565, .8, 1.6, .7, 0], [-2.54, .5, 2.0, .93], [-2.42, .42, 2.08, .97], [-1.2, .37, 2.105, .977], [0, .355, 2.125, .987], [.7, .36, 2.115, .984], [1.15, .365, 2.02, .979], [1.55, .37, 1.66, .98], [1.98, .39, 1.22, .97], [2.3, .42, 1.06, .93], [2.5, .48, .92, .84], [2.56, .58, .78, .56, 0]], cab: null, win: [.5, 1.72, 0, 0], vy: [1.2, 1.78], pil: -9, ws: 1.22, rw: -9, hl: [.5, .86, .72, .9], tl: [.78, .93, .8, 1.2], gr: [.42, .62, .8], lo: [.6, .44, .56], door: [1.5, .45, -.9], hood: 2.02, trunk: -9, roof: 2.12 },
   otobus: { st: [[-5.03, .9, 1, .9, 0], [-5.01, .6, 2.6, 1.16], [-4.93, .42, 2.92, 1.22], [-4.6, .36, 3.02, 1.25], [-2, .34, 3.05, 1.25], [0, .34, 3.05, 1.25], [2.5, .34, 3.05, 1.25], [4.5, .36, 3.03, 1.25], [4.88, .42, 2.96, 1.23], [5.0, .5, 2.8, 1.19], [5.05, .62, 2.3, 1.12], [5.07, .9, 1.4, .9, 0]], cab: null, win: [-4.75, 3.5, 0, 0], vy: [1.42, 2.5], pil: -9, ws: 4.7, rw: -9, hl: [.62, 1.06, .72, .88], tl: [.86, 1.12, .9, 1.35], gr: [.4, .62, .74], lo: [.8, .46, .56], door: [9, 9, 9], hood: 9, trunk: -9, roof: 3.05 },
-}; SHAPE.dolmus = { ...SHAPE.van, win: [-2.25, 1.72, 0, 0] }; SHAPE.taxi = SHAPE.sedan; const VN = t => t === 'van' || t === 'dolmus' || t === 'otobus', BUS = t => t === 'otobus'; SHAPE.police = SHAPE.sedan;
+}; SHAPE.dolmus = { ...SHAPE.van, win: [-2.25, 1.72, 0, 0] }; SHAPE.taxi = SHAPE.sedan; SHAPE.ozel = SHAPE.van; const VN = t => t === 'van' || t === 'ozel' || t === 'dolmus' || t === 'otobus', BUS = t => t === 'otobus'; SHAPE.police = SHAPE.sedan;
+/* aracın dış ölçüsü: kurşun, üstüne çıkma ve camlar buna göre hesaplanır. Konumlar araç uzayında, x artı: sürücü yanı */
+const ara = (A, z, j) => { for (let i = 1; i < A.length; i++) if (z <= A[i][0]) return lerp(A[i - 1][j], A[i][j], clamp((z - A[i - 1][0]) / (A[i][0] - A[i - 1][0]))); return A[A.length - 1][j]; };
+// (x, z) noktasında gövdenin üst yüzeyi; gövdenin dışında -1
+export function ustY(type, x, z) { const S = SHAPE[type]; if (!S) return -1; const A = S.st, C = S.cab; if (z < A[0][0] || z > A[A.length - 1][0] || Math.abs(x) > ara(A, z, 3)) return -1; const y = ara(A, z, 2); return C && z > C[0][0] && z < C[C.length - 1][0] && Math.abs(x) < ara(C, z, 4) + .08 ? Math.max(y, ara(C, z, 2)) : y; }
+export const boyut = type => { const S = SHAPE[type]; return [S.st[0][0], S.st[S.st.length - 1][0], S.roof]; };
+// noktadaki cam: 0 ön, 1 arka, 2 sürücü yanı, 3 öbür yan, -1 cam yok
+export function camNo(type, x, y, z) {
+  const S = SHAPE[type]; if (!S) return -1; const A = S.st, C = S.cab, yan = x > 0 ? 2 : 3;
+  if (!C) { const [a, b] = S.vy; if (z > S.ws && y > 1.2 && Math.abs(x) < SPEC[type].w * .86) return 0; if (z < A[0][0] + .35) return y > 1.2 && y < 2.4 ? 1 : -1; return y > a - .05 && y < b + .05 && z > S.win[0] && z < S.win[1] ? yan : -1; }
+  if (z < C[0][0] || z > C[C.length - 1][0] || y < ara(A, z, 2) + .04) return -1; const ic = Math.abs(x) < ara(C, z, 4) * .9; if (ic && z > S.ws) return 0; if (ic && z < S.rw) return 1; return y > ara(C, z, 2) - .07 ? -1 : yan;
+}
 const CARFRAG = `
 uniform vec4 uWin,uHl,uTl,uGr,uLo,uArch,uMisc,uMisc2,uDoor;uniform vec3 uL;uniform float uKind;uniform vec3 uCab;varying vec3 vO;varying vec3 vN;varying vec2 vP;
 vec3 cH;float cGlass,cDark,cChrome,cHead,cTail,cRough,cEm,cPaint;
@@ -106,7 +118,7 @@ if(uRon>.5&&gl_FrontFacing){vec3 rw=inverseTransformDirection(reflect(-geometryV
 }
 const DARK = '#0b0c0d';
 // sürücü kalça noktası: [y, z]
-export const SEAT = { sedan: [.6, -.28], taxi: [.6, -.28], police: [.6, -.28], klasik: [.56, -.3], sport: [.38, -.5], pickup: [.94, -.28], van: [1.02, .62], dolmus: [1.02, .62], otobus: [1.22, 3.75], motor: OTUR };
+export const SEAT = { sedan: [.6, -.28], taxi: [.6, -.28], police: [.6, -.28], klasik: [.56, -.3], sport: [.38, -.5], pickup: [.94, -.28], van: [1.02, .62], ozel: [1.02, .62], dolmus: [1.02, .62], otobus: [1.22, 3.75], motor: OTUR };
 // iç zemin yüksekliği: koltuğun ve gövde altının üstünde, ayaklar buraya basar
 export const zemin = type => { const st = SHAPE[type].st; return Math.max(st[Math.floor(st.length / 2)][1] + .08, SEAT[type][0] - .36); };
 function shape(type) {
@@ -148,11 +160,11 @@ export function carModel(type, color, glow) {
   const beam = new T.Mesh(new T.PlaneGeometry(6, 13), mats.beam); beam.rotation.x = -PI / 2; beam.position.set(0, .24, s.L + 6); beam.renderOrder = 2; beam.visible = false; o.add(beam);
   const u = Object.assign(o.userData, { trim: trm, trim0: mats.trim, shape: SHAPE[type], body, wheels, sr, cam, U: paint.userData.U, paint: P, mir, beam, type });
   let lod = 0; u.near = true; u.setLod = l => { if (l === lod) return; lod = l; u.near = l < 2; for (const p of wheels) { p.children[0].geometry = l ? g.far : g.wheel; p.children[0].castShadow = !l; } sw.visible = !l; inn.visible = l < 2; };
-  if (type === 'police') {
-    const D = new Geo(); D.cbox(0, g.roof + .05, -.35, 1.16, .05, .3, '#101214'); mk(D.build(), mats.trim, true); u.bar = [0, 1].map(i => { const m = kar(new T.MeshStandardMaterial({ color: i ? '#0a2cff' : '#ff1410', emissive: i ? '#1a48ff' : '#ff1a14', emissiveIntensity: .15, roughness: .15 }), 1), x = new T.Mesh(new T.CapsuleGeometry(.065, .4, 4, 10), m); x.rotation.z = PI / 2; x.scale.z = 1.7; x.position.set(i ? .29 : -.29, g.roof + .12, -.35); body.add(x); return x; });
-    u.flash = [0, 1].map(i => { const x = new T.Sprite(new T.SpriteMaterial({ map: glow, color: i ? '#3a6bff' : '#ff3a3a', transparent: true, opacity: .7, blending: T.AdditiveBlending, depthWrite: false, fog: false })); x.scale.setScalar(2.4); x.position.set(i ? .4 : -.4, g.roof + .15, -.35); x.visible = false; body.add(x); return x; });
+  if (type === 'police' || type === 'ozel') {
+    const oz = type === 'ozel', bz = oz ? .75 : -.35, D = new Geo(); D.cbox(0, g.roof + .05, bz, 1.16, .05, .3, '#101214'); mk(D.build(), mats.trim, true); u.bar = [0, 1].map(i => { const m = kar(new T.MeshStandardMaterial({ color: i ? '#0a2cff' : '#ff1410', emissive: i ? '#1a48ff' : '#ff1a14', emissiveIntensity: .15, roughness: .15 }), 1), x = new T.Mesh(new T.CapsuleGeometry(.065, .4, 4, 10), m); x.rotation.z = PI / 2; x.scale.z = 1.7; x.position.set(i ? .29 : -.29, g.roof + .12, bz); body.add(x); return x; });
+    u.flash = [0, 1].map(i => { const x = new T.Sprite(new T.SpriteMaterial({ map: glow, color: i ? '#3a6bff' : '#ff3a3a', transparent: true, opacity: .7, blending: T.AdditiveBlending, depthWrite: false, fog: false })); x.scale.setScalar(2.4); x.position.set(i ? .4 : -.4, g.roof + .15, bz); x.visible = false; body.add(x); return x; });
     mats.pol ||= new T.MeshStandardMaterial({ roughness: .35, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, map: tex(1024, 200, (c, w, h) => { c.fillStyle = '#12306b'; c.beginPath(); c.moveTo(0, 60); c.lineTo(w, 30); c.lineTo(w, 150); c.lineTo(0, 170); c.fill(); c.fillStyle = '#fff'; c.font = '900 104px Archivo, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('POLİS', w / 2, 106); }, { repeat: false }) });
-    u.decal = []; for (const q of [1, -1]) { const x = new T.Mesh(new T.PlaneGeometry(1.8, .35), mats.pol); u.decal.push(x); x.position.set(q * (s.w - .008), .62, -.28); x.rotation.y = q * PI / 2; body.add(x); }
+    u.decal = []; for (const q of [1, -1]) { const x = new T.Mesh(new T.PlaneGeometry(1.8, .35), mats.pol); u.decal.push(x); x.position.set(q * (s.w - (oz ? -.004 : .008)), oz ? 1.35 : .62, oz ? -.9 : -.28); x.rotation.y = q * PI / 2; body.add(x); }
   }
   return o;
 }

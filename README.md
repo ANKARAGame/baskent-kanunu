@@ -19,7 +19,7 @@ Kurulum gerekmez. Bilgisayarda klavye ve fareyle, telefonda dokunmatik düğmele
 | Boşluk | Zıpla, el freni |
 | Shift | Koş |
 | Sol tık, sağ tık | Yumruk ya da ateş, nişan al |
-| Q ya da 1-5 | Silah seç |
+| Q ya da 1-6 | Silah çemberi (basılı tut, fareyle seç, bırak), silah seç |
 | R | Mermi doldur, arabada radyo |
 | H, C | Arabada korna, kamera |
 | M | Harita, duraklat |

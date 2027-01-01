@@ -126,6 +126,7 @@ export function pose(o, dt, speed, kind = 'walk') {
     hL.applyQuaternion(m.quaternion).add(m.position); if (rw) hL.lerp(v2.set(.16, -.38, .14).add(G.off0), rw); reach(u, 1, hL, .5, qh, 1); hand(1, gun.long ? .62 : .85); if (aim) neck(pitch * .4, gun.long ? -.06 : 0, gun.long ? -.14 : 0);
   } else { // tabanca elde sallanır
     hand(-1, .95, .95, .25); if (rw) { eul(qh, -1.2, .2, .1); reach(u, -1, hR.set(-.08, -.16, .27).add(G.off0), -.3, qh, Math.min(1, rw * 1.5)); eul(qh, -1.7, 0, .5); reach(u, 1, hL.set(.05, -.24, .25).add(G.off0), .4, qh, Math.min(1, rw * 1.5)); }
+    if (u.atis != null) { const k = u.atis, a = smooth(0, .34, k), f = smooth(.38, .58, k), e = 1 - smooth(.68, 1, k); v3.set(-.2, .2 * a, -.12 * a).lerp(v2.set(-.05, .26, .52), f).lerp(v1.set(.02, -.2, .36), smooth(.56, .78, k)).add(G.off0); reach(u, -1, v3, lerp(-.9, -.2, f), null, e * Math.min(1, k * 8)); R(13, .05, lerp(-.45 * a, .5, f) * e, 0); m.visible = k < .46 || k > .9; } else m.visible = true;
     q2.copy(b[16].quaternion).multiply(b[5].quaternion).multiply(b[6].quaternion).multiply(b[18].quaternion); v1.copy(FIST).applyQuaternion(b[18].quaternion).add(b[18].position).applyQuaternion(b[6].quaternion).add(b[6].position).applyQuaternion(b[5].quaternion).add(b[5].position).applyQuaternion(b[16].quaternion).add(b[16].position); m.position.lerp(v1, Math.max(q, .5)); m.quaternion.slerp(q2.multiply(q3.copy(GRIP).invert()), Math.max(q, .5));
   }
 }

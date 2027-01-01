@@ -39,6 +39,8 @@ const kacak = hiz => (q, dt) => { const d = dist(q); navDrive(q, { speed: d > 13
 // kavşağa en yakın düğüm
 const node = (x, z) => { let b = null, bd = 1e9; for (const n of N) { const d = hyp(n.x - x, n.z - z) + (n.out.length < 3 ? 60 : 0); if (d < bd) { bd = d; b = n; } } return { x: b.x, z: b.z, i: b.i }; };
 
+// silah ve cephane satılan yerler: Kolej yakını, Kızılay, Ulus, Bahçelievler, Kavaklıdere, Dikmen
+export const AV = ['av', 'av2', 'av3', 'av4', 'av5', 'av6'];
 // yarış turu: Meşrutiyet, Mithatpaşa, Ziya Gökalp, iki kez
 const LAP = [[1008, 787], [940, 623], [878, 482], [747, 525], [760, 870], [870, 835]], ROUTE = [...LAP, ...LAP];
 
@@ -120,7 +122,7 @@ function taxi(dt) {
 
 export function init(hooks) {
   ui = hooks; const g = new T.CylinderGeometry(1, 1, 1, 40, 1, true); g.translate(0, .5, 0); const tx = document.createElement('canvas'); tx.width = 4; tx.height = 64; const c = tx.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = gr; c.fillRect(0, 0, 4, 64);
-  const mk = col => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: new T.CanvasTexture(tx), color: col, transparent: true, opacity: .75, side: T.DoubleSide, depthWrite: false, fog: false })); m.visible = false; G.scene.add(m); return m; }; beacon = { t: mk('#ffc64a'), o: LIST.map(() => mk('#ff7d5e')), y: YAN.map(() => mk('#7ddc6a')), b: ['boya1', 'boya2', 'av', 'galeri', 'terzi', 'ev1', 'ev2', 'ev3'].map(k => { const m = mk(k === 'av' ? '#8fc46a' : /^boya/.test(k) ? '#59c7d1' : '#7fb2ff'); const s = world.spots[k]; m.position.set(s.x, ground(s.x, s.z), s.z); k === 'av' || k === 'terzi' ? m.scale.set(2, 1.1, 2) : m.scale.set(4, 1.6, 4); m.visible = true; return m; }) };
+  const mk = col => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: new T.CanvasTexture(tx), color: col, transparent: true, opacity: .75, side: T.DoubleSide, depthWrite: false, fog: false })); m.visible = false; G.scene.add(m); return m; }; beacon = { t: mk('#ffc64a'), o: LIST.map(() => mk('#ff7d5e')), y: YAN.map(() => mk('#7ddc6a')), b: ['boya1', 'boya2', ...AV, 'galeri', 'terzi', 'ev1', 'ev2', 'ev3'].map(k => { const m = mk(AV.includes(k) ? '#8fc46a' : /^boya/.test(k) ? '#59c7d1' : '#7fb2ff'); const s = world.spots[k]; m.position.set(s.x, ground(s.x, s.z), s.z); AV.includes(k) || k === 'terzi' ? m.scale.set(2, 1.1, 2) : m.scale.set(4, 1.6, 4); m.visible = true; return m; }) };
   yerles();
   G.on('wasted', () => abort('Hastaneye kaldırıldın')); G.on('busted', () => abort('Yakalandın'));
 }
@@ -139,6 +141,6 @@ export function step(dt) {
   if (S.git && (S.active || S.fare || G.stars || dist(S.git) > 60)) S.git = null; S.cok = S.offer && offers().filter(m => m.at === S.offer.at).length > 1;
   const t = S.target; beacon.t.visible = !!t; if (t) { const mob = t instanceof Car || t.hay, r = mob ? 1.7 : S.next || /Kontrol/.test(S.objective) ? 11 : 4.5; beacon.t.position.set(t.x, mob ? (t.y || 0) + (t.hay ? 2.1 : 2.4) : ground(t.x, t.z), t.z); beacon.t.scale.set(mob ? .5 : r, mob ? 5 : 5 + Math.sin(G.time * 4) * .5, mob ? .5 : r); }
   // boya dükkânı
-  S.av = !P().car && !P().dead && dist(world.spots.av) < 3.4; S.shop = null; const c = P().car; if (c && !P().dead) for (const k of ['boya1', 'boya2']) { if (dist(world.spots[k]) < 5 && c.speed < 3 && (G.stars || c.hp < 95)) S.shop = k; }
+  S.av = !P().car && !P().dead && AV.some(k => dist(world.spots[k]) < 3.4); S.shop = null; const c = P().car; if (c && !P().dead) for (const k of ['boya1', 'boya2']) { if (dist(world.spots[k]) < 5 && c.speed < 3 && (G.stars || c.hp < 95)) S.shop = k; }
 }
 export function repaint() { const c = P().car, cost = 200; if (G.money < cost) return ui.toast('Boya ve tamir ₺200, paran yetmiyor'); if (G.seen && G.stars) return ui.toast('Polis seni görüyorken olmaz'); G.money -= cost; c.hp = 100; c.burn = 0; setStars(0); G.emit('repaint', c); G.sfx('spray'); ui.toast('Araç boyandı ve tamir edildi: −₺200'); G.emit('save'); }

@@ -78,6 +78,8 @@ export function smash(c, v, px, pz) {
   U.uDa.value.fromArray(D.f); U.uDb.value.fromArray(D.s);
 }
 function glass(c, i, v, px, pz) { const U = c.dmg.U, o = U.uSh.value.getComponent(i); if (v <= o) return; U.uSh.value.setComponent(i, v); if (v === 1 && hook.puff) for (let k = 0; k < 9; k++) hook.puff(px, c.y + 1.05, pz, { s: 2.2, up: 1.6, l: .6, r: .07, gr: 0, c: [.75, .9, .92], a: .9, g: 11 }); }
+// kurşun ve patlama: cam önce çatlar, sonra dökülür. i: models.js camNo; true: cam zaten yok
+export function kir(c, i, v, px = c.x, pz = c.z) { if (c.dead || c.s.iki || i < 0) return false; const U = (c.dmg || start(c)).U, o = U.uSh.value.getComponent(i); if (o >= 1) return true; const n = o + v; glass(c, i, n > .95 ? 1 : Math.max(.45, n), px, pz); hook.sfx?.('cam', c, n > .95 ? 1 : .4); return false; }
 export function wreck(c) { if (c.s.iki) return; const D = c.dmg || start(c); D.f = D.f.map(v => Math.max(v, .55)); D.s = D.s.map(v => Math.max(v, .3)); D.U.uDa.value.fromArray(D.f); D.U.uDb.value.fromArray(D.s); D.U.uSh.value.set(1, 1, 1, 1); if (c.o.userData.decal) for (const d of c.o.userData.decal) d.visible = false; tear(c, 1, 2.4); tear(c, Math.random() < .5 ? 3 : 4, 1.4); open(c, 2); open(c, 5); }
 export function fix(c) { const D = c.dmg; if (!D) return; for (const p of D.p) if (p) { const i = loose.indexOf(p); if (i >= 0) drop(i); else p.o.removeFromParent(); } for (const m of D.ext) m.removeFromParent(); const U = D.U, u = c.o.userData; for (const k of ['uDa', 'uB1', 'uSh']) U[k].value.set(0, 0, 0, 0); U.uDb.value.set(0, 0); U.uB2.value.set(0, 0); U.uDm.value.w = 0; u.trim.material = u.trim0; D.tm.dispose(); if (u.decal) for (const d of u.decal) d.visible = true; c.dmg = null; }
 // menteşeler: yalnız hasarlı ve yakındaki araçta çalışır

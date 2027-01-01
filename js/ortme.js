@@ -1,9 +1,9 @@
 // Örtülenleri çizmeme: binaların arkasında kalan parçalar ekran kartına sorulup ana görüntüden çıkarılır; gölgeleri düşmeye devam eder
 import { T } from './util.js';
-/* Birim: birlikte saklanan parçalar ve onları saran kutu. Her kutu sahnenin sonunda renksiz çizilir, ekran kartı tek noktası görünüyor mu söyler.
+/* Telefonda kapalı: orada denenmedi. Birim: birlikte saklanan parçalar ve onları saran kutu. Her kutu sahnenin sonunda renksiz çizilir, ekran kartı tek noktası görünüyor mu söyler.
    Yanıt birkaç kare geç gelir: kutu biraz geniş tutulur, gizlenen karonun yerinde sade uzak hâli (perde) bekler, kamera sıçrarsa hepsi açılır.
    Gizleme 0. katmanı kapatarak yapılır; gölge ve yansıma çizimi 1. katmana baktığı için etkilenmez. */
-export const ORT = { acik: !/[?&]ortme=0/.test(location.search) && !globalThis.ORTME_KAPALI, birim: new Set(), gizli: 0, sorulan: 0 };
+export const ORT = { acik: !/[?&]ortme=0/.test(location.search) && !matchMedia('(pointer:coarse)').matches, birim: new Set(), gizli: 0, sorulan: 0 };
 const acikMi = m => m.visible, PAY = 2, B = new T.Box3(); let no = 0;
 export function birim(ms, uzak) {
   const k = new T.Box3(); for (const m of ms) { if (m.isInstancedMesh) { m.computeBoundingBox(); B.copy(m.boundingBox); } else { m.geometry.boundingBox || m.geometry.computeBoundingBox(); B.copy(m.geometry.boundingBox); } if (m.matrixAutoUpdate) m.updateMatrix(); k.union(B.applyMatrix4(m.matrix)); }

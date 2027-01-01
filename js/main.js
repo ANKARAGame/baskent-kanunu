@@ -110,7 +110,7 @@ const QL = [
   { n: 'Orta', d: 'Dengeli. Net görüntü, bütün gölgeler ve uzaktaki mahalleler var.', sm: 1536, sf: 170, lod: 62, far: 480, tile: 280, ince: 150, view: 1100, fog: .0017, px: [1.5, 1], car: 18, ped: 26, sit: 16 },
   { n: 'Yüksek', d: 'En güzel görüntü. Uzak tepeler, arabalarda canlı yansıma, sallanan çimen, ışık huzmeleri, duvardan duvara seken ışık, yumuşak gölgeler ve daha kalabalık sokaklar. Güçlü ekran kartı ister.', sm: 3072, sf: 270, lod: 150, far: 1200, tile: 480, ince: 400, view: 2600, fog: .00098, px: [2, 1], car: 26, ped: 42, sit: 26 }], fpsA = [0, 0, 0];
 function applyQ() {
-  const q = QL[level], s = sky.sun.shadow, w = W.world, k = touch ? .6 : 1; if (s.mapSize.x !== q.sm) { s.mapSize.set(q.sm, q.sm); s.map?.dispose(); s.map = null; } s.camera.far = q.sf; s.radius = zayif && level > 1 ? 2.2 : 1.6; w.lodD = q.lod; w.farD = q.far; w.tileR = q.tile; w.inceD = q.ince; w.inceSh = level > 1; sky.sade(level === 0); golge.sifirla();
+  const q = QL[level], s = sky.sun.shadow, w = W.world, k = touch ? .6 : 1; if (s.mapSize.x !== q.sm) { s.mapSize.set(q.sm, q.sm); s.map?.dispose(); s.map = null; } s.camera.far = q.sf; s.radius = zayif && level > 1 ? .8 : 1.6; w.lodD = q.lod; w.farD = q.far; w.tileR = q.tile; w.inceD = q.ince; w.inceSh = level > 1; sky.sade(level === 0); golge.sifirla();
   w.kademe(); cam.far = q.view; if (scene.fog) scene.fog.density = q.fog * (KAR.x ? 1.3 : 1); G.traffic = Math.round(q.car * k); G.crowd = Math.round(q.ped * k); G.sitMax = Math.round(q.sit * k); qual = 1; sureK = 0; kareler.length = 0; resize(); showQ();
 }
 // yaz ya da kış: kar bütün malzemelerde tek uniformla açılır, gök, ışık ve ağaç dalları değişir

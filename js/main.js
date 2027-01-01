@@ -15,6 +15,7 @@ import { GUNS, ORDER, give, eskiKayit } from './guns.js';
 import * as Cem from './cember.js';
 import { makePost } from './post.js';
 import { golgeOnbellek, hafifGolge } from './golge.js';
+import { hafifIsik, keskinKur } from './hafif.js';
 import { KAR, makeYagis } from './kis.js';
 import * as Gar from './garaj.js';
 import * as Bas from './basari.js';
@@ -57,7 +58,7 @@ async function boot() {
   const yazi = Promise.race([Promise.all([document.fonts.load('900 40px Archivo', 'ŞĞİ'), document.fonts.load('500 16px Archivo', 'ŞĞİ')]), new Promise(r => setTimeout(r, 2500))]).catch(() => { });
   await bar(6, 'Sahne kuruluyor');
   try { renderer = new T.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' }); } catch { $('loadt').textContent = 'Bu tarayıcıda WebGL açılamadı. Donanım hızlandırmayı aç ya da başka bir tarayıcı dene.'; return; }
-  zayif = zayifKart(renderer.getContext()); if (zayif) hafifGolge();
+  zayif = zayifKart(renderer.getContext()); if (zayif) { hafifGolge(); hafifIsik(); renderer.capabilities.getMaxAnisotropy = () => 4; }
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.14; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
   scene = new T.Scene(); cam = new T.PerspectiveCamera(60, 1, .25, 2600); 
   // dokular, ilk görünen kişiler ve harita birlikte iner; telefonda dokuların yarı boyu yeter
@@ -97,14 +98,15 @@ function nefes(dt) { if (!KAR.x || (nefesT -= dt) > 0) return; nefesT = .45; con
 function showQ() { document.querySelectorAll('#mevsim button').forEach((b, i) => b.setAttribute('aria-pressed', i === KAR.x)); document.querySelectorAll('#gfx button').forEach((b, i) => b.setAttribute('aria-pressed', i === level)); $('gfxd').textContent = QL[level].d; $('gfxf').textContent = fpsA[level] ? `Bu ayarda ölçülen akıcılık: saniyede ${Math.round(fpsA[level])} kare` : 'Akıcılığı görmek için bu ayarla biraz oyna'; if (state === 'pause') { W.world.update(G.time, 0, sky.night); sky.update(hour, G.time, sky.sky.position); draw(); Bas.kare(renderer.domElement); const c = $('gfxp'); c.getContext('2d').drawImage(renderer.domElement, 0, 0, c.width, c.height); } }
 /* Düşük ve Orta: sahne kenar yumuşatmalı ara hedefe çizilip ekrana kopyalanır. Tuvalin kendisi yumuşatılmaz:
    Yüksek'in kendi hedefi zaten yumuşatılmış, ikinci kez yumuşatmak boşa giderdi. isXRRenderTarget: renkler ekrana çizilir gibi işlensin */
-let duz = null;
+let duz = null, keskin = null;
 function duzCiz() {
   const w = renderer.domElement.width, h = renderer.domElement.height, gl = renderer.getContext(); if (!duz) { duz = new T.WebGLRenderTarget(w, h, { samples: 4, resolveDepthBuffer: false }); duz.isXRRenderTarget = true; duz.texture.colorSpace = T.SRGBColorSpace; duz.texture.internalFormat = 'RGBA8'; } duz.setSize(w, h); duz.scissorTest = renderer.getScissorTest(); if (duz.scissorTest) renderer.getScissor(duz.scissor);
   renderer.setRenderTarget(duz); renderer.render(scene, cam); renderer.setRenderTarget(null);
+  if (zayif && renderer.getPixelRatio() < devicePixelRatio - .02 && !duz.scissorTest) { keskin ||= keskinKur(renderer); return keskin(duz.texture, .17); }
   const f = renderer.properties.get(duz).__webglFramebuffer; renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, f); gl.disable(gl.SCISSOR_TEST); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
 }
 let isindi = false, ort = null; function draw() { if (isindi) yeniler(); const F = G.player.car || G.player; const c = cam.position; yagis(cam, G.time, level, renderer.domElement.height, !!KAR.x && !W.altta(c.x, c.z, c.y)); if (level === 2) grass ||= makeGrass(renderer, scene); probe(tmpV.set(F.x, F.y + 1.1, F.z), level === 2); grass?.(F, cam, W.world.wind.value, level === 2 && !KAR.x); ort?.(cam); if (level < 2) { duzCiz(); } else post.render(scene, cam, { ao: level === 2, shafts: !KAR.x, exp: renderer.toneMappingExposure, sun: sky.dir, night: sky.night, time: G.time }); }
-function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, QL[level].px[0] * (touch && !level ? 1.6 : 1)) * QL[level].px[1] * qual); renderer.setSize(w, h, false); post.size(renderer.domElement.width, renderer.domElement.height); cam.aspect = w / h; cam.updateProjectionMatrix(); if (G.points) G.points.material.uniforms.k.value = renderer.domElement.height * .9; if (state === 'pause') { fitMap(); H.drawBig(); } }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, (zayif && level === 1 ? 1 : QL[level].px[0]) * (touch && !level ? 1.6 : 1)) * QL[level].px[1] * qual); renderer.setSize(w, h, false); post.size(renderer.domElement.width, renderer.domElement.height); cam.aspect = w / h; cam.updateProjectionMatrix(); if (G.points) G.points.material.uniforms.k.value = renderer.domElement.height * .9; if (state === 'pause') { fitMap(); H.drawBig(); } }
 
 function act(code) {
   if (state === 'over') return; if (code === 'KeyF') I.use = true; if (code === 'KeyQ') Cem.ac(); if (/^Digit[1-6]$/.test(code)) { Cem.kapat(); G.player.pick(ORDER[code[5] - 1]); } if (code === 'KeyR' && !G.player.car) G.player.reload(); if (code === 'KeyE') { if (S.offer) M.start(S.offer); else if (S.yer) shopOpen(S.yer); else if (S.av) shopOpen('av'); else if (S.shop) M.repaint(); else if (S.git && bosta()) taksiyle(); else if (touch && G.player.car?.type === 'taxi' && !S.active && !S.fare && G.player.car.speed < 1) M.toggleTaxi(); else I.use = true; } if (code === 'KeyH') A.honk(); if (code === 'KeyC') zoom = (zoom + 1) % 3; if (code === 'KeyT') M.toggleTaxi(); if (code === 'KeyR' && G.player.car) { A.radio.i = (A.radio.i + 1) % 4; } if (code === 'KeyG') S.cyc = (S.cyc || 0) + 1; if (code === 'Enter') skip = true;

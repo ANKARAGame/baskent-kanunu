@@ -100,12 +100,14 @@ export function ray(o, d, range, t0 = 0) {
 }
 /* arabaya gelen ışın: gövdenin gerçek kesitine göre; camı, sürücüye gelip gelmediğini ve yüzey yönünü de bulur */
 const uzak = (O, D, x, y, z) => { const t = (x - O[0]) * D[0] + (y - O[1]) * D[1] + (z - O[2]) * D[2]; return t < 0 ? 9 : hyp(O[0] + D[0] * t - x, O[1] + D[1] * t - y, O[2] + D[2] * t - z); };
+// sürücünün başı gerçek iskeletten okunur: araç türüne, direksiyona ve sarsıntıya göre yeri oynuyor
+function basi(c) { const b = c.sat?.userData.bones?.[36]; if (!b) return null; b.updateWorldMatrix(true, false); _v.setFromMatrixPosition(b.matrixWorld); const s = Math.sin(c.h), k = Math.cos(c.h), x = _v.x - c.x, z = _v.z - c.z; return [x * k - z * s, _v.y - c.y + .07, x * s + z * k]; }
 function arac(c, o, d, max, t0) {
-  const s = Math.sin(c.h), k = Math.cos(c.h), dx = o.x - c.x, dz = o.z - c.z, O = [dx * k - dz * s, o.y - c.y, dx * s + dz * k], D = [d.x * k - d.z * s, d.y, d.x * s + d.z * k], iki = c.s.iki, [z0, z1, top] = iki ? [-c.s.L, c.s.L, 1.05] : boyut(c.type); let sofor = 0;
-  if (c.driver && c.driver !== 'player') { const [y, z] = SEAT[c.type], x = iki ? 0 : .37; sofor = uzak(O, D, x, y + .74, z + (iki ? .3 : 0)) < .17 ? 2 : uzak(O, D, x, y + .36, z + (iki ? .14 : 0)) < (iki ? .34 : .27) ? 1 : 0; }
+  const s = Math.sin(c.h), k = Math.cos(c.h), dx = o.x - c.x, dz = o.z - c.z, O = [dx * k - dz * s, o.y - c.y, dx * s + dz * k], D = [d.x * k - d.z * s, d.y, d.x * s + d.z * k], iki = c.s.iki, Y = (x, y, z) => (x - O[0]) * D[0] + (y - O[1]) * D[1] + (z - O[2]) * D[2], [z0, z1, top] = iki ? [-c.s.L, c.s.L, 1.05] : boyut(c.type); let sofor = 0, ts = 0;
+  if (c.driver && c.driver !== 'player') { const [y, z] = SEAT[c.type], x = iki ? 0 : .37; const B = basi(c) || [x, y + .7, z + (iki ? .3 : 0)], V = [x, y + .32, z + (iki ? .14 : -.05)]; sofor = uzak(O, D, ...B) < .19 ? 2 : uzak(O, D, ...V) < (iki ? .34 : .29) ? 1 : 0; ts = Y(...(sofor > 1 ? B : V)); }
   const H = [[-c.s.w, c.s.w], [.15, top], [z0, z1]]; let n = Math.max(t0, 0), f = max; for (let i = 0; i < 3; i++) { if (Math.abs(D[i]) < 1e-6) { if (O[i] < H[i][0] || O[i] > H[i][1]) n = 1e9; continue; } let p = (H[i][0] - O[i]) / D[i], q = (H[i][1] - O[i]) / D[i]; if (p > q) [p, q] = [q, p]; n = Math.max(n, p); f = Math.min(f, q); }
-  if (iki) { if (sofor && n >= f) { const t = -(O[0] * D[0] + O[2] * D[2]) / (D[0] * D[0] + D[2] * D[2] || 1); return t > t0 && t < max ? { t, car: c, sofor, cam: -1, head: sofor > 1 } : null; } return n < f ? { t: n, car: c, sofor, cam: -1, head: sofor > 1 } : null; }
-  for (let t = n; t < f; t += .07) { const x = O[0] + D[0] * t, y = O[1] + D[1] * t, z = O[2] + D[2] * t, u = ustY(c.type, x, z); if (y >= u) continue; const w = ustY(c.type, x - D[0] * .09, z - D[2] * .09); return { t, car: c, sofor, head: sofor > 1, cam: camNo(c.type, x, y, z), p: [x, y, z], n: w > 0 ? [0, 1, 0] : Math.abs(x) > c.s.w * .8 ? [Math.sign(x), 0, 0] : [0, 0, Math.sign(z)] }; } return null;
+  if (iki) { if (sofor && n >= f) { const t = -(O[0] * D[0] + O[2] * D[2]) / (D[0] * D[0] + D[2] * D[2] || 1); return t > t0 && t < max ? { t, ts, car: c, sofor, cam: -1, head: sofor > 1 } : null; } return n < f ? { t: n, ts, car: c, sofor, cam: -1, head: sofor > 1 } : null; }
+  for (let t = n; t < f; t += .07) { const x = O[0] + D[0] * t, y = O[1] + D[1] * t, z = O[2] + D[2] * t, u = ustY(c.type, x, z); if (y >= u) continue; const w = ustY(c.type, x - D[0] * .09, z - D[2] * .09); return { t, ts, car: c, sofor, head: sofor > 1, cam: camNo(c.type, x, y, z), p: [x, y, z], n: w > 0 ? [0, 1, 0] : Math.abs(x) > c.s.w * .8 ? [Math.sign(x), 0, 0] : [0, 0, Math.sign(z)] }; } return null;
 }
 /* ================= ateş ================= */
 const at = (o, d, t) => new T.Vector3(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t);
@@ -115,11 +117,11 @@ function assist(P) { // dokunmatikte en yakın hedefe kilitlen
 export const hedefle = P => assist(P);
 export function shoot(P, g, aimed) {
   const cam = G.cam, C = cam.position.clone(), D = cam.getWorldDirection(new T.Vector3()), chest = new T.Vector3(P.x, P.y + (P.jy || 0) + (P.car ? 1.15 : 1.42), P.z); let far; const tg = G.assist && assist(P);
-  if (tg) far = new T.Vector3(tg.x, tg.y + (tg.s ? 1.05 : 1.15), tg.z); else { const r = ray(C, D, g.range + 12, Math.max(0, chest.clone().sub(C).dot(D)) + .4); far = at(C, D, r.t); }
+  if (tg) far = new T.Vector3(tg.x, tg.y + (tg.s ? 1.05 : 1.15), tg.z); else { const r = ray(C, D, g.range + 12, Math.max(0, chest.clone().sub(C).dot(D)) + .4); far = at(C, D, r.sofor ? r.ts : r.t); } // nişangâh sürücüdeyse kurşun cama değil ona yönelir: kamera omuzun gerisinde, namlu önde
   const uz = far.distanceTo(chest), base = far.sub(chest).normalize(), h = Math.atan2(base.x, base.z), muz = chest.clone().addScaledVector(base, P.car ? 1.2 : g.long ? .8 : .62); muz.x -= Math.cos(h) * .06; muz.z += Math.sin(h) * .06; muz.y += .05;
   if (g.tur === 'roket') { muz.y += .12; const r = at(chest, base, Math.max(6, uz)).sub(muz).normalize(); return roketAt(P, muz, r); }
   const sp = g.spread * (aimed ? 1 : 1.9) * (1 + Math.min(1, P.v / 5) * (g.pel ? .3 : 1.2)) + (P.car ? .015 : 0); let any = 0; G.sfx('shot', P, g.snd); puff(muz.x, muz.y, muz.z, { l: .06, r: .55 + g.snd * .25, gr: 0, c: [1, .84, .42], a: 1, s: 0, up: 0 }); puff(muz.x, muz.y, muz.z, { l: .5, r: .2, gr: .9, c: [.75, .75, .75], a: .16, s: .3, up: .4 }); if (!P.car) puff(muz.x - base.x * .4, muz.y, muz.z - base.z * .4, { l: .5, r: .05, gr: 0, c: [.85, .65, .25], a: 1, s: 1.6, up: 2.4, g: 11 });
-  for (let i = 0; i < (g.pel || 1); i++) { const d = base.clone(); d.x += rnd(-sp, sp); d.y += rnd(-sp, sp); d.z += rnd(-sp, sp); d.normalize(); const r = ray(chest, d, g.range, .2), e = at(chest, d, r.t); if (i % 3 === 0) tracer(muz, e); if (impact(r, e, d, g)) any = Math.max(any, r.head ? 2 : 1); }
+  for (let i = 0; i < (g.pel || 1); i++) { const d = base.clone(), y = g.pel && !i ? sp * .2 : sp; d.x += rnd(-y, y); d.y += rnd(-y, y); d.z += rnd(-y, y); d.normalize(); const r = ray(chest, d, g.range, .2), e = at(chest, d, r.t); if (i % 3 === 0) tracer(muz, e); if (impact(r, e, d, g)) any = Math.max(any, r.head ? 2 : 1); }
   if (any) G.emit('mark', any); G.gunT = 14; G.shotT = .5; if (G.time - (P.lastCr || -9) > 1.2) { P.lastCr = G.time; if (G.peds.some(p => !p.stay && hyp(p.x - P.x, p.z - P.z) < 45)) crime(7); } scare(P.x, P.z, 42, true); return muz;
 }
 function impact(r, e, d, g) {
@@ -127,7 +129,7 @@ function impact(r, e, d, g) {
   if (r.heli) { sparks(e.x, e.y, e.z, 3); heliVur(g.dmg); return 1; }
   if (r.car) { // cam çatlar ya da kırılır, kurşun içerideki sürücüye ulaşabilir
     const c = r.car, cam = r.cam >= 0; if (cam) kir(c, r.cam, clamp(g.dmg / 75, .16, .5), e.x, e.z); else { sparks(e.x, e.y, e.z, 3); G.sfx('tink', c); if (r.p && g.dmg > 1) carHole(c, r.p, r.n); }
-    c.byPlayer = true; if (r.sofor && soforVur(c, g.dmg * (cam || c.s.iki ? 1 : .7) * (r.head ? 3.2 : 1), d)) return r.head ? 2 : 1;
+    c.byPlayer = true; if (r.sofor && soforVur(c, r.head && !g.pel && c.type !== 'ozel' ? 200 : g.dmg * (cam || c.s.iki ? 1 : .7) * (r.head ? 3.2 : 1), d)) return r.head ? 2 : 1;
     if (c.driver === 'cop' || polisMi(c) && c.driver) crime(3, true); else if (c.driver === 'npc') { c.panic = 9; c.wait = 0; } c.damage(g.dmg * (c.keep ? .22 : cam ? .12 : .3), G.player); return 1; }
   if (r.wall) { hole(e, r.wall); puff(e.x + r.wall[0] * .1, e.y + .05, e.z + r.wall[2] * .1, { l: .5, r: .18, gr: 1.1, c: [.68, .64, .58], a: .5, s: .5, up: .7 }); } return 0;
 }

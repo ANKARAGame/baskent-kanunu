@@ -10,6 +10,7 @@ import { makeDetay, pigeons } from './detay.js';
 import { makeUzak } from './uzak.js';
 import { makeSimge } from './simge.js';
 import { makeYapi } from './yapi.js';
+import { makeCevre } from './cevre.js';
 import { YK, ykYukle, ykMalzeme, ykAgac } from './ornek.js';
 import { MAP, SECN, secI, secJ, secVar, secLoad, secRas, secUnras, secMesh, secCurb, land, slope, cls, ground, N as ND, E, PE, at, proj, nearEdge, seams, strip, lanes, inPoly, streetAt, onDeck, deckY, inMap, altAt, under, dipte, gecitYol, yolY } from './harita.js';
 export { ground, land, under as altta };
@@ -198,11 +199,11 @@ export async function build(scene) {
   { const C = canvas(256, 256, g => { g.fillStyle = '#6e675d'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const v = 90 + R() * 95 | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 16})`; g.beginPath(); g.ellipse(R() * 256, R() * 256, 2 + R() * 3, 1.5 + R() * 2.5, R() * 3, 0, 7); g.fill(); } }); M.balast = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: cTex(C, 1), normalMap: normalFrom(C, 2) }); }
   if (YK.acik) { await ykYukle(); if (YK.acik) await ykMalzeme(M, room, kar, nefes, scene); }
   M.kale = IMG.sur ? detail(new T.MeshStandardMaterial({ vertexColors: true, roughness: .92 }), 'sur', .3, .92) : M.sur;
-  M.ince = M.flat; world.mats = M; M.tunel = kar(M.road.clone(), 1); M.saha = kar(M.road.clone(), 5); kar(M.road, 2); kar(M.walk, 5); // tünelin içine kar yağmaz
+  M.ince = M.flat; world.mats = M; M.tunel = kar(M.road.clone(), 1); M.saha = kar(M.road.clone(), 5); M.avlu = kar(new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, map: photo('beton') }), 5); kar(M.road, 2); kar(M.walk, 5); // tünelin içine kar yağmaz
   await nefes();
 
   let C = null;                                                 // kurulan parçanın ya da karonun torbası
-  const G = (m, x, z) => { let k = m; if (!C.tile) { const cs = m === 'ince' || m === 'ykince' || m === 'ykray' ? 128 : 214; k += '|' + clamp(Math.floor((x - CS.x) / cs), 0, 4) + '|' + clamp(Math.floor((z - CS.z) / cs), 0, 4); } let g = C.ch.get(k); if (!g) C.ch.set(k, g = new Geo()); return g; };
+  const G = (m, x, z) => { let k = m; if (!C.tile) { const cs = m === 'ince' || m === 'tel' || m === 'ykince' || m === 'ykray' ? 128 : 214; k += '|' + clamp(Math.floor((x - CS.x) / cs), 0, 4) + '|' + clamp(Math.floor((z - CS.z) / cs), 0, 4); } let g = C.ch.get(k); if (!g) C.ch.set(k, g = new Geo()); return g; };
   const add = (o, own) => { o.layers.enable(1); if (own) o.userData.own = true; if (o.isMesh && !o.position.lengthSq() && !o.rotation.y) o.matrixAutoUpdate = false; CS.me.push(o); return o; };
 
   function sign(txt, x, y, z, w, h, bg, fg, ry = 0) {
@@ -213,12 +214,15 @@ export async function build(scene) {
   /* zemin: yol, kaldırım, yaya bölgesi, çimen; köşe yükseklikleri araziden */
   { const S = 512, C = canvas(S, S, () => { }).getContext('2d'), H = canvas(S, S, () => { }).getContext('2d'); C.fillStyle = '#6d6860'; C.fillRect(0, 0, S, S); H.fillStyle = '#202020'; H.fillRect(0, 0, S, S); for (let j = 0; j < 16; j++) for (let i = 0; i < 8; i++) { const x = (i + (j % 2) * .5) * 64, y = j * 32, v = 178 + R() * 50 | 0, w = R() < .16; for (const X of [x, x - S]) { C.fillStyle = w ? `rgb(${v},${v * .8 | 0},${v * .7 | 0})` : `rgb(${v},${v - 3},${v - 9})`; C.fillRect(X + 1.5, y + 1.5, 61, 29); H.fillStyle = `rgb(${v},${v},${v})`; H.fillRect(X + 2, y + 2, 60, 28); } } C.globalCompositeOperation = 'multiply'; tile(C, 'beton', S, S, 1, 1); C.globalCompositeOperation = 'source-over'; M.ped = new T.MeshStandardMaterial({ vertexColors: true, roughness: .86, map: cTex(C.canvas, 1), normalMap: normalFrom(H.canvas, 1) }); }
   kar(M.ped, 5); M.dis = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: photo('beton') });
-  const UV = { road: 16, saha: 16, walk: 4, ped: 3.2, grass: 4 }, TI = { road: '#ffffff', saha: '#e4e1da', walk: '#c6c0b5', ped: '#d9cfc0', grass: '#e2ead4' };
-  function* zemin(s) { const by = {}; for (const m of secMesh(s.d)) { (by[m.kind] ||= []).push(m); yield; }
+  // okul bahçesi, oyun alanı, saha ve otopark zeminlerinin 1 m'lik kareleri: buralara kılavuz şerit, rögar ve oluk konmaz
+  const dolgu = (S, m, s) => { const { v, i, ox, oz } = m; for (let t = 0; t < i.length; t += 3) { const q = [0, 1, 2].map(k => [v[i[t + k] * 2] / 50 + ox - s.x, v[i[t + k] * 2 + 1] / 50 + oz - s.z]), X = q.map(p => p[0]), Z = q.map(p => p[1]), a = Math.floor(Math.min(...X)), b = Math.max(...X), c = Math.floor(Math.min(...Z)), d = Math.max(...Z), e = (p, r, x, z) => (r[0] - p[0]) * (z - p[1]) - (r[1] - p[1]) * (x - p[0]), y = e(q[0], q[1], ...q[2]) < 0 ? -1 : 1;
+    for (let x = a; x < b; x++) for (let z = c; z < d; z++) if ([0, 1, 2].every(k => e(q[k], q[(k + 1) % 3], x + .5, z + .5) * y >= 0)) S.add(x * 700 + z); } };
+  const AVLU = { beton: '#bdb7ab', kaucuk: '#b04f38', hali: '#3f8636', spor: '#3f6f96' }, UV = { road: 16, saha: 16, avlu: 5, walk: 4, ped: 3.2, grass: 4 }, TI = { road: '#ffffff', saha: '#e4e1da', walk: '#c6c0b5', ped: '#d9cfc0', grass: '#e2ead4' };
+  function* zemin(s) { const by = {}; for (const m of secMesh(s.d)) { const c = AVLU[m.kind]; if (c) m.c = col(c); if (c || m.kind === 'saha') dolgu(s.avlu ||= new Set(), m, s); (by[c ? 'avlu' : m.kind] ||= []).push(m); yield; }
     for (const kind in by) { const A = by[kind];
-      if (YK.parca(s)) for (let f = 0; f < A.length; f++) { const { v, i, ox, oz } = A[f], q = j => [v[j * 2] / 50 + ox, v[j * 2 + 1] / 50 + oz], k = []; for (let j = 0; j < i.length; j += 3) { const a = q(i[j]), b = q(i[j + 1]), c = q(i[j + 2]); if (!YK.ucgen(G, kind, a, b, c, UV[kind], TI[kind], kind === 'road' ? 0 : .15)) k.push(i[j], i[j + 1], i[j + 2]); if (j % 600 === 0) yield; } A[f] = { v, ox, oz, i: new Uint16Array(k) }; }
-      const n = A.reduce((a, m) => a + m.v.length / 2, 0), ni = A.reduce((a, m) => a + m.i.length, 0), p = new Float32Array(n * 3), no = new Int8Array(n * 4), u = new Float32Array(n * 2), c = new Uint8Array(n * 4), ix = n < 65536 ? new Uint16Array(ni) : new Uint32Array(ni), t = col(TI[kind]), s1 = UV[kind], dy = kind === 'road' ? 0 : .15, fl = kind === 'walk' || kind === 'ped'; let b = 0, q0 = 0;
-      for (const { v, i, ox, oz } of A) { const l = v.length / 2; for (let j = 0; j < l; j++) { const k = b + j, x = v[j * 2] / 50 + ox, z = v[j * 2 + 1] / 50 + oz, q = slope(x, z), a = (fl ? .9 + .1 * Math.sin(x * .13) * Math.sin(z * .11) : 1) * 255; p[k * 3] = x; p[k * 3 + 1] = land(x, z) + dy; p[k * 3 + 2] = z; no[k * 4] = q[0] * 127; no[k * 4 + 1] = q[1] * 127; no[k * 4 + 2] = q[2] * 127; u[k * 2] = x / s1; u[k * 2 + 1] = -z / s1; c[k * 4] = t.r * a; c[k * 4 + 1] = t.g * a; c[k * 4 + 2] = t.b * a; c[k * 4 + 3] = 255; if (j % 2500 === 2499) yield; } for (let j = 0; j < i.length; j++) ix[q0 + j] = i[j] + b; b += l; q0 += i.length; yield; }
+      if (YK.parca(s)) for (let f = 0; f < A.length; f++) { const { v, i, ox, oz } = A[f], q = j => [v[j * 2] / 50 + ox, v[j * 2 + 1] / 50 + oz], k = []; for (let j = 0; j < i.length; j += 3) { const a = q(i[j]), b = q(i[j + 1]), c = q(i[j + 2]); if (!YK.ucgen(G, kind, a, b, c, UV[kind], TI[kind], kind === 'road' ? 0 : .15)) k.push(i[j], i[j + 1], i[j + 2]); if (j % 600 === 0) yield; } A[f] = { v, ox, oz, c: A[f].c, i: new Uint16Array(k) }; }
+      const n = A.reduce((a, m) => a + m.v.length / 2, 0), ni = A.reduce((a, m) => a + m.i.length, 0), p = new Float32Array(n * 3), no = new Int8Array(n * 4), u = new Float32Array(n * 2), c = new Uint8Array(n * 4), ix = n < 65536 ? new Uint16Array(ni) : new Uint32Array(ni), t0 = col(TI[kind] || '#fff'), s1 = UV[kind], dy = kind === 'road' ? 0 : .15, fl = kind === 'walk' || kind === 'ped'; let b = 0, q0 = 0;
+      for (const { v, i, ox, oz, c: mc } of A) { const l = v.length / 2, t = mc || t0; for (let j = 0; j < l; j++) { const k = b + j, x = v[j * 2] / 50 + ox, z = v[j * 2 + 1] / 50 + oz, q = slope(x, z), a = (fl ? .9 + .1 * Math.sin(x * .13) * Math.sin(z * .11) : 1) * 255; p[k * 3] = x; p[k * 3 + 1] = land(x, z) + dy; p[k * 3 + 2] = z; no[k * 4] = q[0] * 127; no[k * 4 + 1] = q[1] * 127; no[k * 4 + 2] = q[2] * 127; u[k * 2] = x / s1; u[k * 2 + 1] = -z / s1; c[k * 4] = t.r * a; c[k * 4 + 1] = t.g * a; c[k * 4 + 2] = t.b * a; c[k * 4 + 3] = 255; if (j % 2500 === 2499) yield; } for (let j = 0; j < i.length; j++) ix[q0 + j] = i[j] + b; b += l; q0 += i.length; yield; }
       const g = new T.BufferGeometry(); for (const [a, b, w] of [['position', p, 3], ['uv', u, 2]]) g.setAttribute(a, new T.BufferAttribute(b, w)); for (const [a, b] of [['normal', no], ['color', c]]) g.setAttribute(a, new T.InterleavedBufferAttribute(new T.InterleavedBuffer(b, 4), 3, 0, true)); g.setIndex(new T.BufferAttribute(ix, 1)); const me = new T.Mesh(g, M[kind]); me.receiveShadow = true; me.userData.kind = kind; add(me); yield; } }
 
   /* karolar: yakındaki 80 m’lik kareciklerin bütün ayrıntısı oynarken kurulur, uzaklaşınca silinir */
@@ -351,6 +355,7 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
     for (const n of s.nd) if (n.lit) for (const q of n.out) { const o = ND[q.d > 0 ? q.e.b : q.e.a]; if (o.c === n.c || q.e.o && q.d > 0 || q.e.L < 18) continue; const a = at(q.e, q.d, (q.d > 0 ? q.e.ta : q.e.tb) + 4.9), hx = -a.dx, hz = -a.dz; let f = q.e.w + .7, x, z, ok = false; for (let k = 0; k < 6 && !ok; k++, f += .6) { x = a.x - hz * f; z = a.z + hx * f; ok = cls(x, z) !== 0 && !hit(x, z, .3); } if (!ok) continue; const h = Math.atan2(-hx, -hz), X = MAP.ax[n.c], ax = X && Math.abs(hx * X[0] + hz * X[1]) < .7 ? 1 : 0, y = ground(x, z); poles.push([x, z, h, y]); post(x, z, .12, 5); for (let k = 0; k < 3; k++) { bg.add(cg, mat4(x + Math.sin(h) * .2, y + 4.25 - k * .36, z + Math.cos(h) * .2, 0, h, 0), '#fff'); for (let i = 0; i < nv; i++) ids.push((n.c % 2) * 6 + ax * 3 + k); } }
     if (!poles.length) return; instC(GEO.isik, M.flat, poles, q => mat4(q[0], q[3] - .1, q[1], 0, q[2], 0), 3, 214); const g = bg.build(); g.setAttribute('aI', new T.Float32BufferAttribute(ids, 1)); s.lod.push([add(new T.Mesh(g, M.ampul)), 3, 0, 0, 1]); }
 
+  const cevre = makeCevre({ G, M, poly, post, world, instC, flag, GEO, hit, nearSpot });
   const simge = makeSimge({ G, M, add, post, poly, world, grow, cap, ring, area, old, instC, sec: () => CS });
   yapi = makeYapi({ G, M, poly, post, cap, ring, grow, band, flag, old, area });
 
@@ -360,7 +365,7 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
   for (const e of E) { const g = new Set(), n = Math.max(1, Math.ceil(e.L / 110)); for (let k = 0; k < n; k++) { const q = at(e, 1, (k + .5) * e.L / n), s = secOf(q.x, q.z); if (s) { s.ep.push([e, k ? k * e.L / n : -9, k === n - 1 ? e.L + 9 : (k + 1) * e.L / n, q.x, q.z]); g.add(s); } } for (const t of [0, e.L]) { const q = at(e, 1, t), s = secOf(q.x, q.z); if (s) g.add(s); } for (const s of g) s.et.push(e); }
   for (const n of ND) secOf(n.x, n.z)?.nd.push(n); for (const e of MAP.ped) { const g = new Set(e.p.map(q => secOf(q[0], q[1]))); for (const s of g) s?.pe.push(e); }
   const uzak = world.uzak = makeUzak({ scene, M, geo: GEO.tepe, leaf: mClump, SEC, sk });
-  const OPAK = ['ykz', 'ykyol', 'yk', 'ykcam', 'ykray', 'road', 'peron', 'tunel', 'walk', 'grass', 'ped', 'paint', 'iz', 'su', 'balast'];
+  const OPAK = ['ykz', 'ykyol', 'yk', 'ykcam', 'ykray', 'road', 'peron', 'tunel', 'walk', 'grass', 'ped', 'paint', 'iz', 'su', 'balast', 'tel'];
   function* paket(ch, f) { for (const [k, g] of ch) { if (!g.i.length) continue; const m = k.split('|')[0], me = new T.Mesh(g.pack(!['flat', 'ince', 'sur', 'kale'].includes(m)), M[m]); me.receiveShadow = true; me.castShadow = !OPAK.includes(m) && (m !== 'ince' && m !== 'ykince' && m !== 'ykray' || world.inceSh !== false); me.userData.kind = m; f(me, m, k); yield; } ch.clear(); }
   function* kur(s) {
     const d = s.d, tr = d.trees = (d.trees || []).filter(q => !nearSpot(q[0], q[1], 9) && deckY(q[0], q[1], 1e9, null, -1.6) < -90), bn = d.bins = (d.bins || []).filter(q => !nearSpot(q[0], q[1], 9)), lm = d.lamps ||= [], bs = d.bens ||= []; Rn = rng(1923 + s.i * 7919 + s.j * 104729);
@@ -368,11 +373,12 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
     for (const L of secCurb(d)) for (let k = 0; k + 3 < L.length; k += 2) { if (hyp(L[k + 2] - L[k], L[k + 3] - L[k + 1]) < .05 || edge(L[k], L[k + 1]) || edge(L[k + 2], L[k + 3])) continue; tileOf(L[k], L[k + 1]).cu.push(L, k); } yield;
     for (const p of s.ep) tileOf(p[3], p[4]).e.push(p);
     let n = 0; for (const b of d.b || []) { MAP.b = d.b; MAP.mina = d.mina || []; bina(b); if (++n % 6 === 0) yield; }
+    yield* cevre(s);
     if (YK.parca(s)) { const [e, y] = yield* YK.agaclar(s, tr, hit, (x, z) => !nearSpot(x, z, 9) && deckY(x, z, 1e9, null, -1.6) < -90); tr.length = 0; tr.push(...e); s.yk = y; y.forEach(q => post(q[0], q[1], .3, 4)); GEO.yk ||= ykAgac(rng(11), Leaf); }
     Rn = rng(77 + s.i * 7919 + s.j); yield* ulus(s); kenar(s); yield; yield* simge(s); yield;
     for (const [x, z, h] of d.stops || []) durak(x, z, h); if (ic(s, 525, 640)) bayraklar(); if (ic(s, ...ATA)) { const p = []; for (let k = 0; k < 8; k++) p.push(ATA[0] + Math.cos(k / 8 * PI * 2) * 6, ATA[1] + Math.sin(k / 8 * PI * 2) * 6); poly(p, land(...ATA) + 110); } yield; yield* adlar(s);
     for (const [x, z, h] of d.park || []) if (!nearSpot(x, z, 17)) world.parking.push({ x, z, h, s }); const PR = yield* det(s); if (s.yk) yield* YK.esya(s, G, s.yk, hit, [...bs, ...lm, ...bn]); yield;
-    yield* paket(C.ch, (me, m) => { add(me); if (m === 'ince') s.ince.push([me, ...boundC(me), 1.3]); else if (m === 'ykince' || m === 'ykray') s.ince.push([me, ...boundC(me), 1]); });
+    yield* paket(C.ch, (me, m) => { add(me); if (m === 'ince' || m === 'tel') s.ince.push([me, ...boundC(me), 1.3]); else if (m === 'ykince' || m === 'ykray') s.ince.push([me, ...boundC(me), 1]); });
     const yq = q => mat4(q[0], ground(q[0], q[1]) - .08, q[1], 0, q[0] * 3 % 6.28, 0, q[2]); tr.forEach(q => post(q[0], q[1], .28, 4)); yield; for (const [g, m, f] of [[GEO.govde, bark, 1], [GEO.yaprak, mClump, 1], [GEO.uzak, mClump, -1], [GEO.uzakG, bark, -1]]) { instC(g, m, tr, yq, f, 107); yield; }
     if (s.yk?.length) { const Y = GEO.yk, k = q => mat4(q[0], ground(q[0], q[1]) - .08, q[1], 0, q[0] * 3 % 6.28, 0, (.55 + q[2] / 10 * .45), q[2] / 10, (.55 + q[2] / 10 * .45)); for (const [g, m, f] of [[Y.govde, bark, 1], [Y.yaprak, mYk, 1], [Y.uzak, mYk, -1], [Y.uzakG, bark, -1]]) instC(g, m, s.yk, k, f, 107); yield; }
     instC(GEO.bank, M.flat, bs, q => mat4(q[0], ground(q[0], q[1]), q[1], 0, q[2], 0), 2); bs.forEach(b => { post(b[0], b[1], .55, .8); for (const o of [-.45, .45]) world.seats.push(Object.assign([b[0] + Math.cos(b[2]) * o, b[1] - Math.sin(b[2]) * o, b[2], .5], { s })); }); yield;
@@ -385,7 +391,7 @@ vec2 tp=instanceMatrix[3].xz;vTr=fract(sin(dot(tp,vec2(12.9,78.2)))*437.5);float
   }
   const edge = (x, z) => { for (const g of RG) { const t = (x - g.a[0]) * g.dx + (z - g.a[1]) * g.dz; if (t > -.5 && t < g.L + .5 && Math.abs((x - g.a[0]) * g.nx + (z - g.a[1]) * g.nz) < .3) return true; } return false; }, boundC = m => { m.geometry.computeBoundingSphere(); const c = m.geometry.boundingSphere.center; return [c.x, c.z]; };
   const sil = m => { scene.remove(m); if (m.isInstancedMesh) m.dispose(); else m.geometry.dispose(); if (m.userData.own) { m.material.map?.dispose(); m.material.dispose(); } };
-  const ZEMIN = new Set(['road', 'walk', 'ped', 'grass', 'saha', 'ykz', 'ykyol', 'golge']);
+  const ZEMIN = new Set(['road', 'walk', 'ped', 'grass', 'saha', 'avlu', 'ykz', 'ykyol', 'golge']);
   function yik(s) { for (const u of s.bir || []) birimSil(u); s.bir = null; for (const t of s.tl || []) if (t.det) drop(t); for (const o of s.me) if (o.isGroup) { scene.remove(o); o.traverse(q => q.isMesh && (q.geometry.dispose(), q.material.dispose())); } else sil(o); for (const k of s.keys) { const a = grid.get(k); if (a) { const b = a.filter(o => o.s !== s); b.length ? grid.set(k, b) : grid.delete(k); } } world.parking = world.parking.filter(p => p.s !== s); world.seats = world.seats.filter(p => p.s !== s); secUnras(s.i, s.j); uzak.hazir(s.i, s.j, false); s.st = 0; s.d = s.tl = s.tiles = s.me = s.keys = s.lod = s.ince = s.anim = null; }
   function* make(t) { let k = 0;
     for (; k < t.cu.length; k += 2) { curb(t.cu[k], t.cu[k + 1]); if (k % 60 === 58) yield; }

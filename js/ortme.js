@@ -2,6 +2,7 @@
 import { T } from './util.js';
 /* Telefonda kapalı: orada denenmedi. Birim: birlikte saklanan parçalar ve onları saran kutu. Her kutu sahnenin sonunda renksiz çizilir, ekran kartı tek noktası görünüyor mu söyler.
    Yanıt birkaç kare geç gelir: kutu biraz geniş tutulur, gizlenen karonun yerinde sade uzak hâli (perde) bekler, kamera sıçrarsa hepsi açılır.
+   Kutunun dibindeyken sorulmaz: ön yüzü kameranın yakın sınırında kesilip görünen parça gizli sanılıyor.
    Gizleme 0. katmanı kapatarak yapılır; gölge ve yansıma çizimi 1. katmana baktığı için etkilenmez. */
 export const ORT = { acik: !/[?&]ortme=0/.test(location.search) && !matchMedia('(pointer:coarse)').matches, birim: new Set(), gizli: 0, sorulan: 0 };
 const acikMi = m => m.visible, PAY = 2, B = new T.Box3(); let no = 0;
@@ -21,7 +22,7 @@ export function ortmeKur(renderer, scene) {
     for (const u of ORT.birim) {
       if (u.perde && !u.perde.parent) scene.add(u.perde);
       if (u.q && gl.getQueryParameter(u.q, gl.QUERY_RESULT_AVAILABLE)) { const g = gl.getQueryParameter(u.q, gl.QUERY_RESULT); bos.push(u.q); u.q = null; if (!u.at) { if (g) { u.say = 0; ac(u, false); } else if (++u.say > 1) ac(u, true); } u.at = false; }
-      const ic = u.ms.some(acikMi) && F.intersectsBox(u.k); if (!ic || atla || u.k.containsPoint(p)) { ac(u, false); u.say = 0; if (u.q) u.at = true; u.yeni = true; if (!ic || !atla) continue; }
+      const ic = u.ms.some(acikMi) && F.intersectsBox(u.k); if (!ic || atla || u.k.distanceToPoint(p) < 1) { ac(u, false); u.say = 0; if (u.q) u.at = true; u.yeni = true; if (!ic || !atla) continue; }
       if (u.gizli) ORT.gizli++; if (u.q || !(u.gizli || u.yeni || u.say || (kare + u.no) % 8 === 0)) continue;
       u.yeni = false; const m = havuz[n++] || (n = havuz.length + 1, kutu()); m.u = u; u.k.getCenter(m.position); u.k.getSize(m.scale); m.visible = true;
     }

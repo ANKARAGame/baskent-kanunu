@@ -257,7 +257,7 @@ export function patla(x, y, z, { R = 8, araba = 6, insan = 60, by, tam, src, hel
 const yerel = (c, x, z) => { const s = Math.sin(c.h), k = Math.cos(c.h); x -= c.x; z -= c.z; return [x * k - z * s, x * s + z * k]; };
 /* kurşun sürücüye geldi: yaralanır, ölürse direksiyona yığılır ve araba boşta durur. Görev arabalarında hasar arabaya yazılır */
 export function soforVur(c, dmg, d) {
-  if (c.god || c.keep) { c.damage(dmg * .3, G.player); return true; } const cop = c.driver === 'cop' || polisMi(c), x = c.x + d.x * .1, z = c.z + d.z * .1; puff(x, c.y + 1.1, z, { l: .3, r: .16, gr: .5, c: [.42, .05, .05], a: .7, s: .6, up: .5 });
+  if (c.god || c.keep) { c.damage(Math.min(40, dmg * .3), G.player); return true; } const cop = c.driver === 'cop' || polisMi(c), x = c.x + d.x * .1, z = c.z + d.z * .1; puff(x, c.y + 1.1, z, { l: .3, r: .16, gr: .5, c: [.42, .05, .05], a: .7, s: .6, up: .5 });
   if (c.s.iki) { const ad = c.sat?.userData.name, p = spawnPed(c.x + Math.cos(c.h) * .5, c.z - Math.sin(c.h) * .5, ad, 0, c.y); c.unseat(); c.driver = c.nav = null; c.yat = pick([-1, 1]); p.knock(c.vx * .6 + d.x * 2, c.vz * .6 + d.z * 2, dmg); G.sfx('thud', p); crime(p.hp <= 0 ? 38 : 14); return true; }
   c.can = (c.can ?? (c.type === 'ozel' ? 150 : 100)) - dmg; if (c.can > 0) { crime(cop ? 10 : 14, cop); if (!cop) { c.panic = 9; c.wait = 0; G.sfx('scream', c); } return true; }
   c.olu = c.sat?.userData.name || (cop ? 'polis' : 'm1'); c.can = undefined; if (c.sat) c.sat.userData.yig = 0; c.driver = c.nav = null; c.panic = 0; if (c.ekip) c.ekip--; crime(cop ? 50 : 38, cop); G.sfx('horn', c); return true;
@@ -397,7 +397,7 @@ export function rouse(q) { const i = SITS.indexOf(q); if (i < 0) return null; co
 // görev kişileri vuruşta sendeler ama yaralanmaz, sonra yerine döner
 export function shove(p, s, c) { p.home ||= [p.x, p.z]; p.stagger(s, c, 0); G.sfx('thud', p); }
 export class Player extends Actor {
-  constructor(x, z) { super(OUTFIT.deniz, x, z); this.car = null; this.safe = 0; this.punchT = this.kickT = this.near_ = this.want = this.combo = 0; this.jump = 0; this.jy = 0; this.busy = 0; this.dead = false; this.hurtT = 9; this.guns = { tabanca: { mag: 12, res: 48 } }; this.gun = null; this.cool = this.rel = this.aimT = this.atT = this.jv = 0; this.aiming = this.hav = false; this.uz = null; this.uq = [];
+  constructor(x, z) { super(OUTFIT.deniz, x, z); this.car = null; this.safe = 0; this.punchT = this.kickT = this.near_ = this.want = this.combo = 0; this.jump = 0; this.jy = 0; this.busy = 0; this.dead = false; this.hurtT = 9; this.guns = { tabanca: { mag: 12, res: 48 }, pompali: { mag: 6, res: 18 }, bomba: { mag: 1, res: 2 } }; this.gun = null; this.cool = this.rel = this.aimT = this.atT = this.jv = 0; this.aiming = this.hav = false; this.uz = null; this.uq = [];
     this.gnd = (a, b) => { const s = Math.sin(this.h), c = Math.cos(this.h), x = this.x + c * a + s * b, z = this.z - s * a + c * b, u = this.uz; if (!u) return Math.max(ground(x, z, this.y), SEA - .9) - this.y; const [lx, lz] = yerel(u, x, z), t = ustY(u.type, lx, lz); return t < 0 ? 0 : clamp(u.y + t - this.y - this.jy, -.2, .2); }; }
   pick(k) { if (k && !this.guns[k] || k === this.gun) return; this.gun = k; this.rel = 0; this.cool = .25; G.sfx('draw', this); }
   cycle(n = 1) { const A = ORDER.filter(k => !k || this.guns[k]), i = A.indexOf(this.gun); this.pick(A[(i + n + A.length) % A.length]); }

@@ -8,7 +8,7 @@ const ac = async url => { const r = await fetch(url); if (!r.ok) throw new Error
 const u16 = (B, o, n, k) => B[o + k] | B[o + n + k] << 8, zz = v => (v >>> 1) ^ -(v & 1);
 export let BIN = null, boyut = 0;
 export async function loadMap(url = './harita/') {
-  const [m, B, n] = await ac(url + 'genel.json?v=5'); MAP = m; BIN = B; boyut += n; MAP.url = url; Z0 = MAP.Z0;
+  const [m, B, n] = await ac(url + 'genel.json?v=6'); MAP = m; BIN = B; boyut += n; MAP.url = url; Z0 = MAP.Z0;
   { const c = MAP.nx * MAP.nz; ter = new Float32Array(c); for (let j = 0, k = 0; j < MAP.nz; j++) { let v = 0; for (let i = 0; i < MAP.nx; i++, k++) { v = (v + zz(u16(B, 0, c, k))) & 65535; ter[k] = v / 100; } } }
   NI = Math.ceil((MAP.W - MAP.SX) / MAP.SEC); NJ = Math.ceil((MAP.H - MAP.SZ) / MAP.SEC); RAS = new Array(NI * NJ).fill(null); MAP.var = new Uint8Array(NI * NJ); for (const [i, j] of MAP.sek) MAP.var[j * NI + i] = 1;
   graph(); pitInit(); deckInit();

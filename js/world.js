@@ -163,10 +163,12 @@ function shopMat() {
 }
 
 /* ---------- şehir ---------- */
-export function build(scene) {
+/* malzemeler parça parça hazırlanır, arada sayfaya nefes verilir */
+const nefes = () => new Promise(r => setTimeout(r));
+export async function build(scene) {
   const M = {};
-  for (const k of ['cam', 'beton', 'daire', 'deko', 'tugla', 'serit', 'panel', 'tas', 'ev']) M[k] = facade(k);
-  M.shop = shopMat(); M.tabela = signMat(R); M.reklam = adMat();
+  for (const k of ['cam', 'beton', 'daire', 'deko', 'tugla', 'serit', 'panel', 'tas', 'ev']) { M[k] = facade(k); await nefes(); }
+  M.shop = shopMat(); await nefes(); M.tabela = signMat(R); M.reklam = adMat();
   M.isikli = new T.MeshBasicMaterial({ color: '#fff1d0' });
   M.flat = detail(new T.MeshStandardMaterial({ vertexColors: true, roughness: .82 }), 'beton', .3, .5);
   { const S = 512, H = canvas(S, S, g => { for (let x = 0; x < S; x++) { const p = Math.sin(x / S * PI * 2 * 7), v = clamp(p * 1.6, -1, 1) * 90 + 128 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, S); } }), C = canvas(S, S, g => { g.fillStyle = '#eee'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'multiply'; g.globalAlpha = .6; tile(g, 'beton', S, S, 1, 1); g.globalAlpha = 1; for (let i = 0; i < 40; i++) { const x = R() * S, y = R() * S, l = 20 + R() * 120, r = g.createLinearGradient(0, y, 0, y + l); r.addColorStop(0, 'rgba(110,62,34,.4)'); r.addColorStop(1, 'rgba(110,62,34,0)'); g.fillStyle = r; g.fillRect(x, y, 2 + R() * 5, l); } }); M.sac = new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .15, map: cTex(C, 1), normalMap: normalFrom(H, .9) }); }
@@ -176,16 +178,21 @@ export function build(scene) {
     const pn = tex(256, 256, g => { g.fillStyle = 'rgba(226,222,208,.86)'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.clearRect(R() * 256, R() * 256, 1 + R() * 3, 1 + R() * 3); } }); M.paint = kar(new T.MeshStandardMaterial({ map: pn, transparent: true, depthWrite: false, roughness: .75, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 9);
     const tr = tex(64, 8, g => { const q = g.createLinearGradient(0, 0, 64, 0); q.addColorStop(0, 'rgba(14,14,16,0)'); q.addColorStop(.5, 'rgba(14,14,16,.3)'); q.addColorStop(1, 'rgba(14,14,16,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 8); }); M.iz = kar(new T.MeshStandardMaterial({ map: tr, transparent: true, depthWrite: false, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 3);
   }
+  await nefes();
   { const S = 1024, q = S / 8, C = canvas(S, S, () => { }).getContext('2d'), H = canvas(S, S, () => { }).getContext('2d'); H.fillStyle = '#b0b0b0'; H.fillRect(0, 0, S, S); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const v = 196 + R() * 34 | 0; C.fillStyle = `rgb(${v},${v},${v - 3})`; C.fillRect(i * q, j * q, q, q); H.fillStyle = `rgb(${v - 40},${v - 40},${v - 40})`; H.fillRect(i * q + 2, j * q + 2, q - 4, q - 4); } C.globalCompositeOperation = 'multiply'; tile(C, 'beton', S, S, 2, 2); C.globalCompositeOperation = 'source-over'; H.globalAlpha = .3; tile(H, 'beton', S, S, 2, 2); H.globalAlpha = 1; H.fillStyle = '#303030'; C.fillStyle = 'rgba(38,33,28,.6)'; for (let i = 0; i < 8; i++) for (const g of [C, H]) { g.fillRect(i * q - 1.5, 0, 3, S); g.fillRect(0, i * q - 1.5, S, 3); } for (let i = 0; i < 26; i++) { C.fillStyle = `rgba(30,26,22,${.1 + R() * .25})`; C.beginPath(); C.arc(R() * S, R() * S, 2 + R() * 7, 0, 7); C.fill(); }
     M.walk = new T.MeshStandardMaterial({ vertexColors: true, roughness: .88, map: cTex(C.canvas, 1), normalMap: normalFrom(H.canvas, 1.1) }); }
+  await nefes();
   M.grass = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: photo('cim'), normalMap: photo('cim_n') });
+  await nefes();
   { const S = 512, C = canvas(S, S, () => { }).getContext('2d'), H = canvas(S, S, () => { }).getContext('2d'), n = 10, q = S / n; H.fillStyle = '#000'; H.fillRect(0, 0, S, S); for (let j = n - 1; j >= 0; j--) for (let i = 0; i < n; i++) { const v = R(), x = i * q, y = j * q; C.fillStyle = `rgb(${190 + v * 60 | 0},${182 + v * 60 | 0},${174 + v * 60 | 0})`; C.fillRect(x, y, q, q); const g = C.createLinearGradient(x, 0, x + q, 0); g.addColorStop(0, 'rgba(30,12,6,.6)'); g.addColorStop(.35, 'rgba(255,240,220,.12)'); g.addColorStop(.75, 'rgba(30,12,6,.05)'); g.addColorStop(1, 'rgba(30,12,6,.6)'); C.fillStyle = g; C.fillRect(x, y, q, q); C.fillStyle = 'rgba(20,8,4,.5)'; C.fillRect(x, y + q - 4, q, 4); for (let k = 0; k < q; k++) { const b = Math.sin(k / q * PI) * 190; const e = H.createLinearGradient(0, y, 0, y + q); e.addColorStop(0, `rgb(${b * .6},${b * .6},${b * .6})`); e.addColorStop(1, `rgb(${b + 40},${b + 40},${b + 40})`); H.fillStyle = e; H.fillRect(x + k, y, 1.2, q); } }
     farLayer(10, C.canvas, null); M.uzak = farMat(); M.roof = new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, map: cTex(C.canvas, 1), normalMap: normalFrom(H.canvas, .8) }); }
   { const S = 512, C = canvas(S, S, () => { }).getContext('2d'); C.fillStyle = '#16210d'; C.fillRect(0, 0, S, S); for (let i = 0; i < 5200; i++) { const v = R(); C.fillStyle = `rgb(${34 + v * 60 | 0},${58 + v * 72 | 0},${20 + v * 26 | 0})`; C.save(); C.translate(R() * S, R() * S); C.rotate(R() * 7); C.beginPath(); C.ellipse(0, 0, 9, 4, 0, 0, 7); C.fill(); C.restore(); } const t = cTex(C.canvas, 1); M.hedge = new T.MeshStandardMaterial({ map: t, normalMap: normalFrom(C.canvas, 2.4), roughness: .9, vertexColors: true }); }
+  await nefes();
   IMG.kesme = canvas(512, 512, g => { g.fillStyle = '#77705f'; g.fillRect(0, 0, 512, 512); for (let y = 0, r = 0; y < 512; r++) { const h = [64, 48, 80, 64, 96, 64, 96][r % 7]; for (let x = -((r * 53) % 90); x < 512;) { const w = 60 + R() * 70, v = 150 + R() * 80 | 0; for (const X of [x, x - 512, x + 512]) { g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(X + 2, y + 2, w - 4, h - 4); } x += w; } y += h; } g.globalCompositeOperation = 'multiply'; g.globalAlpha = .8; tile(g, 'beton', 512, 512, 1, 1); g.globalAlpha = 1; });
   M.sur = detail(new T.MeshStandardMaterial({ vertexColors: true, roughness: .92 }), 'kesme', .2, .8);
   { const C = canvas(256, 256, g => { g.fillStyle = '#6e675d'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const v = 90 + R() * 95 | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 16})`; g.beginPath(); g.ellipse(R() * 256, R() * 256, 2 + R() * 3, 1.5 + R() * 2.5, R() * 3, 0, 7); g.fill(); } }); M.balast = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: cTex(C, 1), normalMap: normalFrom(C, 2) }); }
   M.ince = M.flat; world.mats = M; M.tunel = kar(M.road.clone(), 1); M.saha = kar(M.road.clone(), 5); kar(M.road, 2); kar(M.walk, 5); // tünelin içine kar yağmaz
+  await nefes();
 
   let C = null;                                                 // kurulan parçanın ya da karonun torbası
   const G = (m, x, z) => { let k = m; if (!C.tile) { const cs = m === 'ince' ? 128 : 214; k += '|' + clamp(Math.floor((x - CS.x) / cs), 0, 4) + '|' + clamp(Math.floor((z - CS.z) / cs), 0, 4); } let g = C.ch.get(k); if (!g) C.ch.set(k, g = new Geo()); return g; };

@@ -74,7 +74,9 @@ export class Geo {
 export const mat4 = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) =>
   new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
 
-export function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+/* bir kez boyanıp dokuya ya da haritaya dönüşen tuvaller işlemcide boyanır (willReadFrequently): ekran kartında boyanınca on binlerce şekil
+   tarayıcının bütün sekmelerinin paylaştığı ekran kartı sürecini kilitliyordu */
+export function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', { willReadFrequently: true }), w, h); return c; }
 export function tex(w, h, draw, { srgb = true, repeat = true } = {}) {
   const t = new T.CanvasTexture(canvas(w, h, draw)); if (srgb) t.colorSpace = T.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t;

@@ -37,10 +37,10 @@ const zayifKart = gl => { const x = gl.getExtension('WEBGL_debug_renderer_info')
 /* ekran kartı ısınması: malzemeler birer birer çizilir, her adımda kartın bitirmesi beklenir. Hepsi ilk karede birden derlenip yüklenince
    tarayıcının bütün sekmeleri birkaç saniye donuyordu */
 async function isit() {
-  const gl = renderer.getContext(), bas = performance.now(), L = [], tek = new Map(); scene.traverseVisible(o => { if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite) return; L.push(o); const k = [].concat(o.material).map(m => m.id) + '|' + !!o.isInstancedMesh + !!o.isSkinnedMesh + !!o.castShadow; if (!tek.has(k)) tek.set(k, o); });
+  const gl = renderer.getContext(), bas = performance.now(), L = [], tek = new Map(), cizilir = o => o.isMesh || o.isPoints || o.isLine || o.isSprite, al = o => { if (!cizilir(o)) return; const k = [].concat(o.material).map(m => m.id) + '|' + !!o.isInstancedMesh + !!o.isSkinnedMesh + !!o.castShadow; if (!tek.has(k)) tek.set(k, o); }; scene.traverseVisible(o => { if (cizilir(o)) L.push(o); al(o); }); scene.traverse(al); // önce görünenler, sonra birazdan görünecek olanlar
   const bekle = async () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), son = performance.now() + 2000; gl.flush(); do await new Promise(r => setTimeout(r, 8)); while (f && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() < son); if (f) gl.deleteSync(f); };
   for (const o of L) o.visible = false; let i = 0; renderer.setScissor(0, 0, 16, 16); renderer.setScissorTest(true); // yalnız derleme ve yükleme gerek, ekranı doldurmak değil
-  try { draw(); await bekle(); for (const o of tek.values()) { if (performance.now() - bas > 8000) break; const c = o.frustumCulled; o.visible = true; o.frustumCulled = false; draw(); o.frustumCulled = c; o.visible = false; $('loadb').style.width = 94 + ++i / tek.size * 5 + '%'; await bekle(); } } finally { renderer.setScissorTest(false); for (const o of L) o.visible = true; golge.sifirla(); }
+  try { draw(); await bekle(); for (const o of tek.values()) { if (performance.now() - bas > 10000) break; const c = o.frustumCulled, ust = []; for (let p = o; p; p = p.parent) if (!p.visible) { ust.push(p); p.visible = true; } o.frustumCulled = false; draw(); o.frustumCulled = c; for (const p of ust) p.visible = false; $('loadb').style.width = 94 + ++i / tek.size * 5 + '%'; await bekle(); } } finally { renderer.setScissorTest(false); for (const o of L) o.visible = true; golge.sifirla(); }
   draw(); await bekle();
 }
 async function boot() {

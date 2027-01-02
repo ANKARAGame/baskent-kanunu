@@ -138,7 +138,7 @@ function act(code) {
 // telefon düğmeleri: yayayken ve araçtayken yalnız o an işe yarayanlar görünür
 let dk = ''; const birak = () => { tc.thr = 0; tc.hb = tFire = false; };
 function dugmeler() {
-  const P = G.player, c = P.car, y = !c && P.near(), silah = !c || P.gun || G.stars > 0 || G.cars.some(q => q.dusman && !q.dead), in_ = c && c.speed <= 9, k = [!!c, y && (y.driver ? 1 : y.s.iki ? 2 : 3), silah, P.gun, in_].join(); if (k === dk) return;
+  const P = G.player, c = P.car, y = !c && P.near(), silah = Object.keys(P.guns).length > 0 && (!c || P.gun || G.stars > 0 || G.cars.some(q => q.dusman && !q.dead)), in_ = c && c.speed <= 9, k = [!!c, y && (y.driver ? 1 : y.s.iki ? 2 : 3), silah, P.gun, in_].join(); if (k === dk) return;
   if (dk.split(',')[0] !== String(!!c)) birak(); dk = k; $('touch').className = c ? 'arac' : 'yaya'; $('tcar').hidden = !c && !y; $('tcar').style.visibility = c && !in_ ? 'hidden' : ''; $('tcar').textContent = c ? 'İn' : y ? y.driver ? 'Sürücüyü indir ve bin' : y.s.iki ? 'Motosiklete bin' : 'Arabaya bin' : '';
   $('tgun').hidden = !silah; $('thit').hidden = c && !P.gun; $('thit').textContent = P.gun ? 'Ateş' : 'Vur'; $('thb').textContent = c ? 'El freni' : 'Zıpla'; if ($('thit').hidden) tFire = false;
 }

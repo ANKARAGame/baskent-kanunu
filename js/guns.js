@@ -9,7 +9,7 @@ import { roketAt } from './patlama.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 /* araba: araç sürerken de kullanılır; cap: taşınabilecek en çok yedek; tur: fırlatılanlar; makineli yalnız poliste */
 export const GUNS = {
-  tabanca: { n: 'Tabanca', mag: 12, dmg: 34, rate: .2, spread: .01, range: 90, rel: 1.3, at: [-.035, .5, .47], sup: [.045, -.035, .015], snd: 1, kick: .012, tip: [0, .055, .17], araba: 1, fee: 60, lot: 24, cap: 240 },
+  tabanca: { n: 'Tabanca', mag: 12, dmg: 34, rate: .2, spread: .01, range: 90, rel: 1.3, at: [-.035, .5, .47], sup: [.045, -.035, .015], snd: 1, kick: .012, tip: [0, .055, .17], araba: 1, cost: 350, fee: 60, lot: 24, cap: 240 },
   pompali: { n: 'Pompalı', mag: 6, dmg: 15, pel: 8, rate: .85, spread: .05, range: 40, rel: 2, long: 1, at: [-.12, .4, .24], sup: [.01, .015, .34], snd: 1.9, kick: .05, tip: [0, .07, .66], cost: 900, fee: 80, lot: 12, cap: 90 },
   makineli: { n: 'Makineli tabanca', mag: 30, dmg: 19, rate: .085, auto: 1, spread: .02, range: 75, rel: 1.7, long: 1, at: [-.11, .41, .27], sup: [.01, -.02, .23], snd: .8, kick: .009, tip: [0, .06, .4] },
   taramali: { n: 'Taramalı', mag: 30, dmg: 32, rate: .115, auto: 1, spread: .012, range: 140, rel: 1.9, long: 1, at: [-.12, .4, .23], sup: [.01, .02, .33], snd: 1.3, kick: .013, tip: [0, .07, .64], araba: 1, cost: 2200, fee: 120, lot: 60, cap: 400 },

@@ -397,7 +397,7 @@ export function rouse(q) { const i = SITS.indexOf(q); if (i < 0) return null; co
 // görev kişileri vuruşta sendeler ama yaralanmaz, sonra yerine döner
 export function shove(p, s, c) { p.home ||= [p.x, p.z]; p.stagger(s, c, 0); G.sfx('thud', p); }
 export class Player extends Actor {
-  constructor(x, z) { super(OUTFIT.deniz, x, z); this.car = null; this.safe = 0; this.punchT = this.kickT = this.near_ = this.want = this.combo = 0; this.jump = 0; this.jy = 0; this.busy = 0; this.dead = false; this.hurtT = 9; this.guns = { tabanca: { mag: 12, res: 48 }, pompali: { mag: 6, res: 18 }, bomba: { mag: 1, res: 2 } }; this.gun = null; this.cool = this.rel = this.aimT = this.atT = this.jv = 0; this.aiming = this.hav = false; this.uz = null; this.uq = [];
+  constructor(x, z) { super(OUTFIT.deniz, x, z); this.car = null; this.safe = 0; this.punchT = this.kickT = this.near_ = this.want = this.combo = 0; this.jump = 0; this.jy = 0; this.busy = 0; this.dead = false; this.hurtT = 9; this.guns = {}; this.gun = null; this.cool = this.rel = this.aimT = this.atT = this.jv = 0; this.aiming = this.hav = false; this.uz = null; this.uq = [];
     this.gnd = (a, b) => { const s = Math.sin(this.h), c = Math.cos(this.h), x = this.x + c * a + s * b, z = this.z - s * a + c * b, u = this.uz; if (!u) return Math.max(ground(x, z, this.y), SEA - .9) - this.y; const [lx, lz] = yerel(u, x, z), t = ustY(u.type, lx, lz); return t < 0 ? 0 : clamp(u.y + t - this.y - this.jy, -.2, .2); }; }
   pick(k) { if (k && !this.guns[k] || k === this.gun) return; this.gun = k; this.rel = 0; this.cool = .25; G.sfx('draw', this); }
   cycle(n = 1) { const A = ORDER.filter(k => !k || this.guns[k]), i = A.indexOf(this.gun); this.pick(A[(i + n + A.length) % A.length]); }
